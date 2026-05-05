@@ -9,12 +9,16 @@
   "files": [
     "cli/",
     "utils/",
+    "scripts/",
     "src/data/bible-kjv.json",
+    "src/data/bible-bt.json",
     "README.md"
   ],
   "scripts": {
     "start": "node cli/index.js",
-    "test": "jest"
+    "import:bt": "python3 scripts/import-bt.py",
+    "validate:data": "node scripts/validate-bible-data.js",
+    "test": "jest --no-watchman"
   },
   "keywords": [
     "bible",
@@ -51,5 +55,13 @@
   },
   "overrides": {
     "xml2js": "^0.6.2"
+  },
+  "jest": {
+    "modulePathIgnorePatterns": [
+      "<rootDir>/biblia-pl/"
+    ],
+    "watchPathIgnorePatterns": [
+      "<rootDir>/biblia-pl/"
+    ]
   }
 }

@@ -1,8 +1,16 @@
 {
   "books": [
     {
+      "id": "GEN",
       "name": "Genesis",
       "abbrev": "GEN",
+      "aliases": [
+        "GEN",
+        "Genesis",
+        "Księga Rodzaju",
+        "Rdz",
+        "Rodzaju"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -6389,8 +6397,16 @@
       ]
     },
     {
+      "id": "EXO",
       "name": "Exodus",
       "abbrev": "EXO",
+      "aliases": [
+        "EXO",
+        "Exodus",
+        "Księga Wyjścia",
+        "Wj",
+        "Wyjścia"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -11447,8 +11463,18 @@
       ]
     },
     {
+      "id": "LEV",
       "name": "Leviticus",
       "abbrev": "LEV",
+      "aliases": [
+        "LEV",
+        "Leviticus",
+        "Księga Kapłańska",
+        "Kpl",
+        "Kapłańska",
+        "Kaplanska",
+        "Kpł"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -15024,8 +15050,16 @@
       ]
     },
     {
+      "id": "NUM",
       "name": "Numbers",
       "abbrev": "NUM",
+      "aliases": [
+        "NUM",
+        "Numbers",
+        "Księga Liczb",
+        "Lb",
+        "Liczb"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -20362,8 +20396,17 @@
       ]
     },
     {
+      "id": "DEU",
       "name": "Deuteronomy",
       "abbrev": "DEU",
+      "aliases": [
+        "DEU",
+        "Deuteronomy",
+        "Księga Powtórzonego Prawa",
+        "Pwt",
+        "Powtórzonego Prawa",
+        "Powtorzonego Prawa"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -24374,8 +24417,16 @@
       ]
     },
     {
+      "id": "JOS",
       "name": "Joshua",
       "abbrev": "JOS",
+      "aliases": [
+        "JOS",
+        "Joshua",
+        "Księga Jozuego",
+        "Joz",
+        "Jozuego"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -27132,8 +27183,17 @@
       ]
     },
     {
+      "id": "JDG",
       "name": "Judges",
       "abbrev": "JDG",
+      "aliases": [
+        "JDG",
+        "Judges",
+        "Księga Sędziów",
+        "Sdz",
+        "Sędziów",
+        "Sedziow"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -29715,8 +29775,16 @@
       ]
     },
     {
+      "id": "RUT",
       "name": "Ruth",
       "abbrev": "RUT",
+      "aliases": [
+        "RUT",
+        "Ruth",
+        "Księga Rut",
+        "Rt",
+        "Rut"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -30081,8 +30149,16 @@
       ]
     },
     {
+      "id": "1SA",
       "name": "1 Samuel",
       "abbrev": "1SA",
+      "aliases": [
+        "1SA",
+        "1 Samuel",
+        "Pierwsza Księga Samuela",
+        "1 Sm",
+        "Pierwsza Samuela"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -33482,8 +33558,16 @@
       ]
     },
     {
+      "id": "2SA",
       "name": "2 Samuel",
       "abbrev": "2SA",
+      "aliases": [
+        "2SA",
+        "2 Samuel",
+        "Druga Księga Samuela",
+        "2 Sm",
+        "Druga Samuela"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -36388,8 +36472,17 @@
       ]
     },
     {
+      "id": "1KI",
       "name": "1 Kings",
       "abbrev": "1KI",
+      "aliases": [
+        "1KI",
+        "1 Kings",
+        "Pierwsza Księga Królewska",
+        "1 Krl",
+        "Pierwsza Królewska",
+        "Pierwsza Krolewska"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -39768,8 +39861,17 @@
       ]
     },
     {
+      "id": "2KI",
       "name": "2 Kings",
       "abbrev": "2KI",
+      "aliases": [
+        "2KI",
+        "2 Kings",
+        "Druga Księga Królewska",
+        "2 Krl",
+        "Druga Królewska",
+        "Druga Krolewska"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -42775,8 +42877,16 @@
       ]
     },
     {
+      "id": "1CH",
       "name": "1 Chronicles",
       "abbrev": "1CH",
+      "aliases": [
+        "1CH",
+        "1 Chronicles",
+        "Pierwsza Księga Kronik",
+        "1 Krn",
+        "Pierwsza Kronik"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -46694,8 +46804,16 @@
       ]
     },
     {
+      "id": "2CH",
       "name": "2 Chronicles",
       "abbrev": "2CH",
+      "aliases": [
+        "2CH",
+        "2 Chronicles",
+        "Druga Księga Kronik",
+        "2 Krn",
+        "Druga Kronik"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -50168,8 +50286,16 @@
       ]
     },
     {
+      "id": "EZR",
       "name": "Ezra",
       "abbrev": "EZR",
+      "aliases": [
+        "EZR",
+        "Ezra",
+        "Księga Ezdrasza",
+        "Ezd",
+        "Ezdrasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -51344,8 +51470,16 @@
       ]
     },
     {
+      "id": "NEH",
       "name": "Nehemiah",
       "abbrev": "NEH",
+      "aliases": [
+        "NEH",
+        "Nehemiah",
+        "Księga Nehemiasza",
+        "Ne",
+        "Nehemiasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -53039,8 +53173,16 @@
       ]
     },
     {
+      "id": "EST",
       "name": "Esther",
       "abbrev": "EST",
+      "aliases": [
+        "EST",
+        "Esther",
+        "Księga Estery",
+        "Est",
+        "Estery"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -53763,8 +53905,16 @@
       ]
     },
     {
+      "id": "JOB",
       "name": "Job",
       "abbrev": "JOB",
+      "aliases": [
+        "JOB",
+        "Job",
+        "Księga Hioba",
+        "Hi",
+        "Hioba"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -58259,8 +58409,18 @@
       ]
     },
     {
+      "id": "PSA",
       "name": "Psalms",
       "abbrev": "PSA",
+      "aliases": [
+        "PSA",
+        "Psalms",
+        "Księga Psalmów",
+        "Ps",
+        "Psalmów",
+        "Psalmow",
+        "Psalm"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -68859,8 +69019,17 @@
       ]
     },
     {
+      "id": "PRO",
       "name": "Proverbs",
       "abbrev": "PRO",
+      "aliases": [
+        "PRO",
+        "Proverbs",
+        "Księga Przysłów",
+        "Prz",
+        "Przysłów",
+        "Przyslow"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -72680,8 +72849,17 @@
       ]
     },
     {
+      "id": "ECC",
       "name": "Ecclesiastes",
       "abbrev": "ECC",
+      "aliases": [
+        "ECC",
+        "Ecclesiastes",
+        "Księga Koheleta",
+        "Koh",
+        "Koheleta",
+        "Eklezjastesa"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -73634,8 +73812,17 @@
       ]
     },
     {
+      "id": "SNG",
       "name": "Song of Solomon",
       "abbrev": "SNG",
+      "aliases": [
+        "SNG",
+        "Song of Solomon",
+        "Pieśń nad Pieśniami",
+        "Pnp",
+        "Pieśni nad Pieśniami",
+        "Piesn nad Piesniami"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -74148,8 +74335,16 @@
       ]
     },
     {
+      "id": "ISA",
       "name": "Isaiah",
       "abbrev": "ISA",
+      "aliases": [
+        "ISA",
+        "Isaiah",
+        "Księga Izajasza",
+        "Iz",
+        "Izajasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -79652,8 +79847,16 @@
       ]
     },
     {
+      "id": "JER",
       "name": "Jeremiah",
       "abbrev": "JER",
+      "aliases": [
+        "JER",
+        "Jeremiah",
+        "Księga Jeremiasza",
+        "Jr",
+        "Jeremiasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -85374,8 +85577,15 @@
       ]
     },
     {
+      "id": "LAM",
       "name": "Lamentations",
       "abbrev": "LAM",
+      "aliases": [
+        "LAM",
+        "Lamentations",
+        "Lamentacje",
+        "Lm"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -86021,8 +86231,16 @@
       ]
     },
     {
+      "id": "EZK",
       "name": "Ezekiel",
       "abbrev": "EZK",
+      "aliases": [
+        "EZK",
+        "Ezekiel",
+        "Księga Ezechiela",
+        "Ez",
+        "Ezechiela"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -91359,8 +91577,16 @@
       ]
     },
     {
+      "id": "DAN",
       "name": "Daniel",
       "abbrev": "DAN",
+      "aliases": [
+        "DAN",
+        "Daniel",
+        "Księga Daniela",
+        "Dn",
+        "Daniela"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -92853,8 +93079,16 @@
       ]
     },
     {
+      "id": "HOS",
       "name": "Hosea",
       "abbrev": "HOS",
+      "aliases": [
+        "HOS",
+        "Hosea",
+        "Księga Ozeasza",
+        "Oz",
+        "Ozeasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -93717,8 +93951,16 @@
       ]
     },
     {
+      "id": "JOL",
       "name": "Joel",
       "abbrev": "JOL",
+      "aliases": [
+        "JOL",
+        "Joel",
+        "Księga Joela",
+        "Jl",
+        "Joela"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -94030,8 +94272,16 @@
       ]
     },
     {
+      "id": "AMO",
       "name": "Amos",
       "abbrev": "AMO",
+      "aliases": [
+        "AMO",
+        "Amos",
+        "Księga Amosa",
+        "Am",
+        "Amosa"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -94665,8 +94915,16 @@
       ]
     },
     {
+      "id": "OBA",
       "name": "Obadiah",
       "abbrev": "OBA",
+      "aliases": [
+        "OBA",
+        "Obadiah",
+        "Księga Abdiasza",
+        "Ab",
+        "Abdiasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -94760,8 +95018,16 @@
       ]
     },
     {
+      "id": "JON",
       "name": "Jonah",
       "abbrev": "JON",
+      "aliases": [
+        "JON",
+        "Jonah",
+        "Księga Jonasza",
+        "Jon",
+        "Jonasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -94978,8 +95244,16 @@
       ]
     },
     {
+      "id": "MIC",
       "name": "Micah",
       "abbrev": "MIC",
+      "aliases": [
+        "MIC",
+        "Micah",
+        "Księga Micheasza",
+        "Mi",
+        "Micheasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -95439,8 +95713,16 @@
       ]
     },
     {
+      "id": "NAM",
       "name": "Nahum",
       "abbrev": "NAM",
+      "aliases": [
+        "NAM",
+        "Nahum",
+        "Księga Nahuma",
+        "Na",
+        "Nahuma"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -95648,8 +95930,16 @@
       ]
     },
     {
+      "id": "HAB",
       "name": "Habakkuk",
       "abbrev": "HAB",
+      "aliases": [
+        "HAB",
+        "Habakkuk",
+        "Księga Habakuka",
+        "Ha",
+        "Habakuka"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -95893,8 +96183,16 @@
       ]
     },
     {
+      "id": "ZEP",
       "name": "Zephaniah",
       "abbrev": "ZEP",
+      "aliases": [
+        "ZEP",
+        "Zephaniah",
+        "Księga Sofoniasza",
+        "So",
+        "Sofoniasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -96126,8 +96424,16 @@
       ]
     },
     {
+      "id": "HAG",
       "name": "Haggai",
       "abbrev": "HAG",
+      "aliases": [
+        "HAG",
+        "Haggai",
+        "Księga Aggeusza",
+        "Ag",
+        "Aggeusza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -96294,8 +96600,16 @@
       ]
     },
     {
+      "id": "ZEC",
       "name": "Zechariah",
       "abbrev": "ZEC",
+      "aliases": [
+        "ZEC",
+        "Zechariah",
+        "Księga Zachariasza",
+        "Za",
+        "Zachariasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -97214,8 +97528,16 @@
       ]
     },
     {
+      "id": "MAL",
       "name": "Malachi",
       "abbrev": "MAL",
+      "aliases": [
+        "MAL",
+        "Malachi",
+        "Księga Malachiasza",
+        "Ml",
+        "Malachiasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -97460,8 +97782,17 @@
       ]
     },
     {
+      "id": "MAT",
       "name": "Matthew",
       "abbrev": "MAT",
+      "aliases": [
+        "MAT",
+        "Matthew",
+        "Ewangelia według św. Mateusza",
+        "Mt",
+        "Mateusza",
+        "Ewangelia Mateusza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -101890,8 +102221,17 @@
       ]
     },
     {
+      "id": "MRK",
       "name": "Mark",
       "abbrev": "MRK",
+      "aliases": [
+        "MRK",
+        "Mark",
+        "Ewangelia według św. Marka",
+        "Mk",
+        "Marka",
+        "Ewangelia Marka"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -104688,8 +105028,19 @@
       ]
     },
     {
+      "id": "LUK",
       "name": "Luke",
       "abbrev": "LUK",
+      "aliases": [
+        "LUK",
+        "Luke",
+        "Ewangelia według św. Łukasza",
+        "Łk",
+        "Łukasza",
+        "Lukasza",
+        "Lk",
+        "Ewangelia Łukasza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -109418,8 +109769,17 @@
       ]
     },
     {
+      "id": "JHN",
       "name": "John",
       "abbrev": "JHN",
+      "aliases": [
+        "JHN",
+        "John",
+        "Ewangelia według św. Jana",
+        "J",
+        "Jana",
+        "Ewangelia Jana"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -113045,8 +113405,16 @@
       ]
     },
     {
+      "id": "ACT",
       "name": "Acts",
       "abbrev": "ACT",
+      "aliases": [
+        "ACT",
+        "Acts",
+        "Dzieje Apostolskie",
+        "Dz",
+        "Dzieje"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -117219,8 +117587,16 @@
       ]
     },
     {
+      "id": "ROM",
       "name": "Romans",
       "abbrev": "ROM",
+      "aliases": [
+        "ROM",
+        "Romans",
+        "List do Rzymian",
+        "Rz",
+        "Rzymian"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -119037,8 +119413,16 @@
       ]
     },
     {
+      "id": "1CO",
       "name": "1 Corinthians",
       "abbrev": "1CO",
+      "aliases": [
+        "1CO",
+        "1 Corinthians",
+        "Pierwszy List do Koryntian",
+        "1 Kor",
+        "1 Koryntian"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -120871,8 +121255,16 @@
       ]
     },
     {
+      "id": "2CO",
       "name": "2 Corinthians",
       "abbrev": "2CO",
+      "aliases": [
+        "2CO",
+        "2 Corinthians",
+        "Drugi List do Koryntian",
+        "2 Kor",
+        "2 Koryntian"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -121970,8 +122362,17 @@
       ]
     },
     {
+      "id": "GAL",
       "name": "Galatians",
       "abbrev": "GAL",
+      "aliases": [
+        "GAL",
+        "Galatians",
+        "List do Galatów",
+        "Ga",
+        "Galatów",
+        "Galatow"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -122602,8 +123003,16 @@
       ]
     },
     {
+      "id": "EPH",
       "name": "Ephesians",
       "abbrev": "EPH",
+      "aliases": [
+        "EPH",
+        "Ephesians",
+        "List do Efezjan",
+        "Ef",
+        "Efezjan"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -123258,8 +123667,16 @@
       ]
     },
     {
+      "id": "PHP",
       "name": "Philippians",
       "abbrev": "PHP",
+      "aliases": [
+        "PHP",
+        "Philippians",
+        "List do Filipian",
+        "Flp",
+        "Filipian"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -123700,8 +124117,16 @@
       ]
     },
     {
+      "id": "COL",
       "name": "Colossians",
       "abbrev": "COL",
+      "aliases": [
+        "COL",
+        "Colossians",
+        "List do Kolosan",
+        "Kol",
+        "Kolosan"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -124106,8 +124531,16 @@
       ]
     },
     {
+      "id": "1TH",
       "name": "1 Thessalonians",
       "abbrev": "1TH",
+      "aliases": [
+        "1TH",
+        "1 Thessalonians",
+        "Pierwszy List do Tesaloniczan",
+        "1 Tes",
+        "1 Tesaloniczan"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -124493,8 +124926,16 @@
       ]
     },
     {
+      "id": "2TH",
       "name": "2 Thessalonians",
       "abbrev": "2TH",
+      "aliases": [
+        "2TH",
+        "2 Thessalonians",
+        "Drugi List do Tesaloniczan",
+        "2 Tes",
+        "2 Tesaloniczan"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -124702,8 +125143,16 @@
       ]
     },
     {
+      "id": "1TI",
       "name": "1 Timothy",
       "abbrev": "1TI",
+      "aliases": [
+        "1TI",
+        "1 Timothy",
+        "Pierwszy List do Tymoteusza",
+        "1 Tm",
+        "1 Tymoteusza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -125190,8 +125639,16 @@
       ]
     },
     {
+      "id": "2TI",
       "name": "2 Timothy",
       "abbrev": "2TI",
+      "aliases": [
+        "2TI",
+        "2 Timothy",
+        "Drugi List do Tymoteusza",
+        "2 Tm",
+        "2 Tymoteusza"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -125548,8 +126005,16 @@
       ]
     },
     {
+      "id": "TIT",
       "name": "Titus",
       "abbrev": "TIT",
+      "aliases": [
+        "TIT",
+        "Titus",
+        "List do Tytusa",
+        "Tt",
+        "Tytusa"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -125753,8 +126218,16 @@
       ]
     },
     {
+      "id": "PHM",
       "name": "Philemon",
       "abbrev": "PHM",
+      "aliases": [
+        "PHM",
+        "Philemon",
+        "List do Filemona",
+        "Flm",
+        "Filemona"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -125864,8 +126337,17 @@
       ]
     },
     {
+      "id": "HEB",
       "name": "Hebrews",
       "abbrev": "HEB",
+      "aliases": [
+        "HEB",
+        "Hebrews",
+        "List do Hebrajczyków",
+        "Hbr",
+        "Hebrajczyków",
+        "Hebrajczykow"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -127147,8 +127629,16 @@
       ]
     },
     {
+      "id": "JAS",
       "name": "James",
       "abbrev": "JAS",
+      "aliases": [
+        "JAS",
+        "James",
+        "List św. Jakuba",
+        "Jk",
+        "Jakuba"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -127610,8 +128100,16 @@
       ]
     },
     {
+      "id": "1PE",
       "name": "1 Peter",
       "abbrev": "1PE",
+      "aliases": [
+        "1PE",
+        "1 Peter",
+        "Pierwszy List św. Piotra",
+        "1 P",
+        "1 Piotra"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -128061,8 +128559,16 @@
       ]
     },
     {
+      "id": "2PE",
       "name": "2 Peter",
       "abbrev": "2PE",
+      "aliases": [
+        "2PE",
+        "2 Peter",
+        "Drugi List św. Piotra",
+        "2 P",
+        "2 Piotra"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -128326,8 +128832,16 @@
       ]
     },
     {
+      "id": "1JN",
       "name": "1 John",
       "abbrev": "1JN",
+      "aliases": [
+        "1JN",
+        "1 John",
+        "Pierwszy List św. Jana",
+        "1 J",
+        "1 Jana"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -128777,8 +129291,16 @@
       ]
     },
     {
+      "id": "2JN",
       "name": "2 John",
       "abbrev": "2JN",
+      "aliases": [
+        "2JN",
+        "2 John",
+        "Drugi List św. Jana",
+        "2 J",
+        "2 Jana"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -128840,8 +129362,16 @@
       ]
     },
     {
+      "id": "3JN",
       "name": "3 John",
       "abbrev": "3JN",
+      "aliases": [
+        "3JN",
+        "3 John",
+        "Trzeci List św. Jana",
+        "3 J",
+        "3 Jana"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -128907,8 +129437,16 @@
       ]
     },
     {
+      "id": "JUD",
       "name": "Jude",
       "abbrev": "JUD",
+      "aliases": [
+        "JUD",
+        "Jude",
+        "List św. Judy",
+        "Jud",
+        "Judy"
+      ],
       "chapters": [
         {
           "chapter": 1,
@@ -129018,8 +129556,17 @@
       ]
     },
     {
+      "id": "REV",
       "name": "Revelation",
       "abbrev": "REV",
+      "aliases": [
+        "REV",
+        "Revelation",
+        "Apokalipsa św. Jana",
+        "Ap",
+        "Objawienie",
+        "Apokalipsa"
+      ],
       "chapters": [
         {
           "chapter": 1,

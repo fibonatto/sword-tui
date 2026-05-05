@@ -1,22 +1,46 @@
 const fs = require('fs');
 const path = require('path');
+const {
+  BOOKS,
+  getBookMetaById,
+  getBookMetaByName,
+  getTranslation,
+  getTranslations,
+  normalizeLookup
+} = require('./translations');
 
 class BibleReader {
   constructor(translation = 'kjv') {
+    this.setTranslation(translation);
+  }
+
+  static getTranslations() {
+    return getTranslations();
+  }
+
+  getTranslation() {
+    return getTranslation(this.translation);
+  }
+
+  setTranslation(translation = 'kjv') {
+    if (!getTranslation(translation)) {
+      throw new Error(`Invalid translation "${translation}". Choose from: ${getTranslations().map(t => t.id).join(', ')}`);
+    }
     this.translation = translation;
     this.data = this.loadBibleData(translation);
+    return this.getTranslation();
   }
 
   loadBibleData(translation) {
     try {
-      // Load the main Bible data
-      const dataPath = path.join(__dirname, '..', 'src', 'data', `bible-${translation}.json`);
+      const translationInfo = getTranslation(translation);
+      const dataPath = path.join(__dirname, '..', 'src', 'data', translationInfo.file);
       const rawData = fs.readFileSync(dataPath, 'utf8');
       const bibleData = JSON.parse(rawData);
       
-      // Load sample verse if it exists
+      // Load sample verse if it exists. It is KJV-shaped test/demo data.
       const samplePath = path.join(__dirname, '..', 'src', 'data', 'sample-verse.json');
-      if (fs.existsSync(samplePath)) {
+      if (translation === 'kjv' && fs.existsSync(samplePath)) {
         try {
           const sampleData = JSON.parse(fs.readFileSync(samplePath, 'utf8'));
           
@@ -73,25 +97,38 @@ class BibleReader {
       }
       
       // Normalize any nonstandard JSON shape into proper chapters/verses
-      return this.normalizeData(bibleData);
+      return this.normalizeData(bibleData, translation);
     } catch (error) {
-      console.error(`Error loading Bible data: ${error.message}`);
-      process.exit(1);
+      throw new Error(`Error loading Bible data: ${error.message}`);
     }
   }
 
   getBooks() {
     return this.data.books.map(book => ({
+      id: book.id,
       name: book.name,
-      abbrev: book.abbrev
+      abbrev: book.abbrev,
+      aliases: book.aliases || []
     }));
   }
 
   getBook(bookName) {
-    return this.data.books.find(b => 
-      b.name.toLowerCase() === bookName.toLowerCase() || 
-      b.abbrev.toLowerCase() === bookName.toLowerCase()
-    );
+    const meta = getBookMetaByName(bookName);
+    const lookup = normalizeLookup(bookName);
+    return this.data.books.find(book => {
+      if (meta && book.id === meta.id) return true;
+      const candidates = [
+        book.id,
+        book.name,
+        book.abbrev,
+        ...(book.aliases || [])
+      ];
+      return candidates.some(candidate => normalizeLookup(candidate) === lookup);
+    });
+  }
+
+  getBookById(bookId) {
+    return this.data.books.find(book => book.id === bookId) || null;
   }
 
   getChapter(bookName, chapterNum) {
@@ -126,6 +163,8 @@ class BibleReader {
           
           if (text.toLowerCase().includes(query)) {
             results.push({
+              translation: this.translation,
+              bookId: book.id,
               book: book.name,
               chapter: chapter.chapter,
               verse: verse.verse,
@@ -155,6 +194,7 @@ class BibleReader {
     const verse = chapter.verses[Math.floor(Math.random() * chapter.verses.length)];
     return {
       book: book.name,
+      bookId: book.id,
       chapter: chapter.chapter,
       verse: verse.verse,
       text: verse.text
@@ -169,7 +209,7 @@ class BibleReader {
     const book = this.getBook(bookName);
     if (!book) return null;
 
-    const bookIndex = this.data.books.findIndex(b => b.name === book.name);
+    const bookIndex = this.data.books.findIndex(b => b.id === book.id);
     const chapter = book.chapters.find(c => c.chapter === parseInt(chapterNum));
     if (!chapter) return null;
 
@@ -180,6 +220,7 @@ class BibleReader {
       const nextVerse = chapter.verses[verseIndex + 1];
       return {
         book: book.name,
+        bookId: book.id,
         chapter: chapter.chapter,
         verse: nextVerse.verse,
         text: nextVerse.text
@@ -193,6 +234,7 @@ class BibleReader {
       const firstVerse = nextChapter.verses[0];
       return {
         book: book.name,
+        bookId: book.id,
         chapter: nextChapter.chapter,
         verse: firstVerse.verse,
         text: firstVerse.text
@@ -206,6 +248,7 @@ class BibleReader {
       const firstVerse = firstChapter.verses[0];
       return {
         book: nextBook.name,
+        bookId: nextBook.id,
         chapter: firstChapter.chapter,
         verse: firstVerse.verse,
         text: firstVerse.text
@@ -223,7 +266,7 @@ class BibleReader {
     const book = this.getBook(bookName);
     if (!book) return null;
 
-    const bookIndex = this.data.books.findIndex(b => b.name === book.name);
+    const bookIndex = this.data.books.findIndex(b => b.id === book.id);
     const chapter = book.chapters.find(c => c.chapter === parseInt(chapterNum));
     if (!chapter) return null;
 
@@ -234,6 +277,7 @@ class BibleReader {
       const prevVerse = chapter.verses[verseIndex - 1];
       return {
         book: book.name,
+        bookId: book.id,
         chapter: chapter.chapter,
         verse: prevVerse.verse,
         text: prevVerse.text
@@ -247,6 +291,7 @@ class BibleReader {
       const lastVerse = prevChapter.verses[prevChapter.verses.length - 1];
       return {
         book: book.name,
+        bookId: book.id,
         chapter: prevChapter.chapter,
         verse: lastVerse.verse,
         text: lastVerse.text
@@ -260,6 +305,7 @@ class BibleReader {
       const lastVerse = lastChapter.verses[lastChapter.verses.length - 1];
       return {
         book: prevBook.name,
+        bookId: prevBook.id,
         chapter: lastChapter.chapter,
         verse: lastVerse.verse,
         text: lastVerse.text
@@ -277,7 +323,7 @@ class BibleReader {
     const book = this.getBook(bookName);
     if (!book) return null;
 
-    const bookIndex = this.data.books.findIndex(b => b.name === book.name);
+    const bookIndex = this.data.books.findIndex(b => b.id === book.id);
     const chapterIndex = book.chapters.findIndex(c => c.chapter === parseInt(chapterNum));
     if (chapterIndex === -1) return null;
 
@@ -286,6 +332,7 @@ class BibleReader {
       const nextChapter = book.chapters[chapterIndex + 1];
       return {
         book: book.name,
+        bookId: book.id,
         chapter: nextChapter.chapter,
         verses: nextChapter.verses
       };
@@ -297,6 +344,7 @@ class BibleReader {
       const firstChapter = nextBook.chapters[0];
       return {
         book: nextBook.name,
+        bookId: nextBook.id,
         chapter: firstChapter.chapter,
         verses: firstChapter.verses
       };
@@ -313,7 +361,7 @@ class BibleReader {
     const book = this.getBook(bookName);
     if (!book) return null;
 
-    const bookIndex = this.data.books.findIndex(b => b.name === book.name);
+    const bookIndex = this.data.books.findIndex(b => b.id === book.id);
     const chapterIndex = book.chapters.findIndex(c => c.chapter === parseInt(chapterNum));
     if (chapterIndex === -1) return null;
 
@@ -322,6 +370,7 @@ class BibleReader {
       const prevChapter = book.chapters[chapterIndex - 1];
       return {
         book: book.name,
+        bookId: book.id,
         chapter: prevChapter.chapter,
         verses: prevChapter.verses
       };
@@ -333,6 +382,7 @@ class BibleReader {
       const lastChapter = prevBook.chapters[prevBook.chapters.length - 1];
       return {
         book: prevBook.name,
+        bookId: prevBook.id,
         chapter: lastChapter.chapter,
         verses: lastChapter.verses
       };
@@ -344,12 +394,30 @@ class BibleReader {
   /**
    * Normalize raw Bible JSON into proper chapters and verses structure
    */
-  normalizeData(raw) {
+  normalizeData(raw, translation) {
     if (!raw || !Array.isArray(raw.books)) return raw;
-    raw.books.forEach(book => {
+    raw.books.forEach((book, index) => {
+      const meta = book.id ? getBookMetaById(book.id) : (getBookMetaByName(book.name) || BOOKS[index]);
+      if (meta) {
+        book.id = meta.id;
+        book.name = translation === 'bt' ? meta.bt : meta.kjv;
+        book.abbrev = translation === 'bt' ? meta.btAbbrev : meta.abbrev;
+        book.aliases = Array.from(new Set([
+          meta.id,
+          meta.abbrev,
+          meta.kjv,
+          meta.bt,
+          meta.btAbbrev,
+          ...(meta.aliases || []),
+          ...(book.aliases || [])
+        ].filter(Boolean)));
+      }
       if (!Array.isArray(book.chapters)) return;
       const fixed = [];
       book.chapters.forEach(ch => {
+        if (ch.chapter === 0 && book.chapters.length === 1) {
+          ch.chapter = 1;
+        }
         // Keep well-formed chapters (numeric chapter > 0)
         if (typeof ch.chapter === 'number' && ch.chapter > 0 && Array.isArray(ch.verses)) {
           fixed.push(ch);
@@ -364,7 +432,18 @@ class BibleReader {
       });
       // Sort chapters by number
       fixed.sort((a, b) => a.chapter - b.chapter);
+      fixed.forEach(chapter => {
+        chapter.verses = chapter.verses
+          .filter(verse => verse && Number.isFinite(Number(verse.verse)) && verse.text)
+          .map(verse => ({ verse: Number(verse.verse), text: String(verse.text).trim() }))
+          .sort((a, b) => a.verse - b.verse);
+      });
       book.chapters = fixed;
+    });
+    raw.books.sort((a, b) => {
+      const aIndex = BOOKS.findIndex(book => book.id === a.id);
+      const bIndex = BOOKS.findIndex(book => book.id === b.id);
+      return aIndex - bIndex;
     });
     return raw;
   }

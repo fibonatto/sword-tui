@@ -1,20 +1,16 @@
 {
-	"theme": "black-metal",
-	"translation": "kjv",
+	"theme": "solarized",
+	"translation": "bt",
 	"fontSize": 2,
 	"showVerseNumbers": true,
 	"bookmarks": [
 		{
-			"book": "Ecclesiastes",
-			"chapter": 4,
-			"verse": 8,
-			"note": "Beauty"
-		},
-		{
-			"book": "Ecclesiastes",
-			"chapter": 4,
-			"verse": 11,
-			"note": "What?"
+			"translation": "bt",
+			"bookId": "ISA",
+			"book": "Księga Izajasza",
+			"chapter": 41,
+			"verse": 10,
+			"note": "Izajasz 41:10"
 		}
 	]
 }

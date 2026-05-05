@@ -1,6 +1,7 @@
 const blessed = require('blessed');
 const chalk = require('chalk');
 const { getTheme, config } = require('./config');
+const { getTranslations } = require('./translations');
 
 class BibleUI {
   constructor() {
@@ -19,6 +20,11 @@ class BibleUI {
     this.onPrevVerse = null;
     this.onNextChapter = null;
     this.onPrevChapter = null;
+    this.onTranslationChange = null;
+    this.translationItems = [];
+    this.bookItems = [];
+    this.chapterItems = [];
+    this.verseItems = [];
     this.initLayout();
     
     // Handle exit - only Ctrl+C quits the app
@@ -28,59 +34,55 @@ class BibleUI {
   }
   
   initLayout() {
-    // Define active/inactive box styles
-    const activeBoxStyle = {
+    // Define active/inactive box styles. Return fresh nested objects so one
+    // panel's focus styling cannot leak into the other panels.
+    const createBoxStyle = (active, colorKey) => ({
       border: {
         type: 'line',
-        fg: this.theme.highlight
+        fg: active ? this.theme.highlight : this.theme.border
       },
       style: {
         selected: {
-          bg: this.theme.highlight,
-          fg: this.theme.bg
-        },
-        border: {
-          fg: this.theme.highlight,
+          ...(active ? { bg: this.theme.highlight, fg: '#000000' } : { fg: this.theme[colorKey] }),
           bold: true
         },
-        label: {
-          fg: this.theme.highlight,
-          bold: true
-        }
-      }
-    };
-
-    const inactiveBoxStyle = {
-      border: {
-        type: 'line',
-        fg: this.theme.border
-      },
-      style: {
-        selected: {
-          bg: this.theme.highlight,
-          fg: this.theme.bg
-        },
         border: {
-          fg: this.theme.border
+          fg: active ? this.theme.highlight : this.theme.border,
+          bold: active
         },
         label: {
-          fg: this.theme.book
+          fg: active ? this.theme.highlight : this.theme[colorKey],
+          bold: active
         }
       }
-    };
+    });
 
-    // Books list (left column, full height)
-    this.booksList = blessed.list({
+    // Translation list (left column, top)
+    this.translationsList = blessed.list({
       parent: this.screen,
-      label: ' [*] Books ',
+      label: ' [*] Translation ',
       top: 0,
       left: 0,
       width: '25%',
-      height: '100%-1',
+      height: 5,
       keys: true,
       vi: true,
       mouse: true,
-      ...activeBoxStyle
+      ...createBoxStyle(true, 'highlight')
+    });
+
+    // Books list (left column, below translation)
+    this.booksList = blessed.list({
+      parent: this.screen,
+      label: ' [ ] Books ',
+      top: 5,
+      left: 0,
+      width: '25%',
+      height: '100%-6',
+      keys: true,
+      vi: true,
+      mouse: true,
+      ...createBoxStyle(false, 'book')
     });
 
     // Chapters list (middle column, top half)
@@ -94,7 +96,7 @@ class BibleUI {
       keys: true,
       vi: true,
       mouse: true,
-      ...inactiveBoxStyle
+      ...createBoxStyle(false, 'chapter')
     });
 
     // Verses list (middle column, bottom half)
@@ -108,12 +110,43 @@ class BibleUI {
       keys: true,
       vi: true,
       mouse: true,
-      ...inactiveBoxStyle
+      ...createBoxStyle(false, 'verse')
     });
     
     // Define focus handlers to update styles
+    const panelSettings = [
+      { panel: this.translationsList, color: 'highlight' },
+      { panel: this.booksList, color: 'book' },
+      { panel: this.chaptersList, color: 'chapter' },
+      { panel: this.versesList, color: 'verse' }
+    ];
+
+    const setListFocusStyle = (targetPanel) => {
+      panelSettings.forEach(({ panel, color }) => {
+        if (panel === targetPanel) {
+          panel.style.selected = {
+            bg: this.theme.highlight,
+            fg: '#000000',
+            bold: true
+          };
+        } else {
+          panel.style.selected = {
+            fg: this.theme[color],
+            bold: true
+          };
+        }
+      });
+    };
+
     const setActivePanel = (panel) => {
+      setListFocusStyle(panel);
+
       // Reset all panels to inactive
+      this.translationsList.style.border.fg = this.theme.border;
+      this.translationsList.style.label.fg = this.theme.highlight;
+      this.translationsList.style.label.bold = false;
+      this.translationsList.setLabel(' [ ] Translation ');
+
       this.booksList.style.border.fg = this.theme.border;
       this.booksList.style.label.fg = this.theme.book;
       this.booksList.style.label.bold = false;
@@ -129,13 +162,18 @@ class BibleUI {
       this.versesList.style.label.bold = false;
       this.versesList.setLabel(' [ ] Verses ');
 
+      this.contentBox.style.border.fg = this.theme.border;
+      this.contentBox.setLabel(' [ ] Scripture ');
+
       // Set active panel
       panel.style.border.fg = this.theme.highlight;
       panel.style.label.fg = this.theme.highlight;
       panel.style.label.bold = true;
 
       // Update label with active indicator
-      if (panel === this.booksList) {
+      if (panel === this.translationsList) {
+        this.translationsList.setLabel(' [*] Translation ');
+      } else if (panel === this.booksList) {
         this.booksList.setLabel(' [*] Books ');
       } else if (panel === this.chaptersList) {
         this.chaptersList.setLabel(' [*] Chapters ');
@@ -149,20 +187,11 @@ class BibleUI {
     };
     
     // Add focus event handlers
+    this.translationsList.on('focus', () => setActivePanel(this.translationsList));
     this.booksList.on('focus', () => setActivePanel(this.booksList));
     this.chaptersList.on('focus', () => setActivePanel(this.chaptersList));
     this.versesList.on('focus', () => setActivePanel(this.versesList));
 
-    // Setup tab navigation between panels
-    this.booksList.key('tab', () => this.chaptersList.focus());
-    this.chaptersList.key('tab', () => this.versesList.focus());
-    this.versesList.key('tab', () => this.contentBox.focus());
-
-    // Setup shift+tab for reverse navigation
-    this.booksList.key('S-tab', () => this.contentBox.focus());
-    this.chaptersList.key('S-tab', () => this.booksList.focus());
-    this.versesList.key('S-tab', () => this.chaptersList.focus());
-    
     // Content box (enable tags for style markup) - right column
     this.contentBox = blessed.box({
       parent: this.screen,
@@ -196,9 +225,40 @@ class BibleUI {
       }
     });
 
+    const tabOrder = [
+      this.translationsList,
+      this.booksList,
+      this.chaptersList,
+      this.versesList,
+      this.contentBox
+    ];
+
+    const movePanelFocus = (direction) => {
+      const focusedIndex = tabOrder.indexOf(this.screen.focused);
+      const activeIndex = tabOrder.indexOf(this.activePanel);
+      const currentIndex = focusedIndex !== -1 ? focusedIndex : activeIndex;
+      if (currentIndex === -1) {
+        this.booksList.focus();
+        return;
+      }
+
+      const nextIndex = (currentIndex + direction + tabOrder.length) % tabOrder.length;
+      tabOrder[nextIndex].focus();
+    };
+
+    this.screen.key('tab', () => movePanelFocus(1));
+    this.screen.key('S-tab', () => movePanelFocus(-1));
+
     // Add contentBox to focus handlers
     this.contentBox.on('focus', () => {
+      setListFocusStyle(null);
+
       // Reset all panels to inactive
+      this.translationsList.style.border.fg = this.theme.border;
+      this.translationsList.style.label.fg = this.theme.highlight;
+      this.translationsList.style.label.bold = false;
+      this.translationsList.setLabel(' [ ] Translation ');
+
       this.booksList.style.border.fg = this.theme.border;
       this.booksList.style.label.fg = this.theme.book;
       this.booksList.style.label.bold = false;
@@ -222,10 +282,6 @@ class BibleUI {
       this.screen.render();
     });
 
-    // Setup tab navigation for contentBox
-    this.contentBox.key('tab', () => this.booksList.focus());
-    this.contentBox.key('S-tab', () => this.versesList.focus());
-
     // Status bar
     this.statusBar = blessed.box({
       parent: this.screen,
@@ -233,7 +289,7 @@ class BibleUI {
       left: 0,
       right: 0,
       height: 1,
-      content: '{center}TAB:Switch | n/p:Verse | N/P:Chapter | r:Random | a:Bookmark | b:Bookmarks | s:Search | h:Help{/center}',
+      content: '{center}TAB:Switch | v:Version | n/p:Verse | N/P:Chapter | r:Random | a:Bookmark | b:Bookmarks | s:Search | h:Help{/center}',
       tags: true,
       style: {
         fg: this.theme.fg,
@@ -333,6 +389,7 @@ class BibleUI {
 
       {bold}Actions{/bold}
       - r: Random verse
+      - v: Change Bible version
       - s: Search (select to navigate)
       - b: View bookmarks (select to navigate)
       - a: Add bookmark
@@ -355,19 +412,64 @@ class BibleUI {
     this.onPrevChapter = onPrev;
   }
 
+  setTranslationChange(onChange) {
+    this.onTranslationChange = onChange;
+    this.translationsList.removeAllListeners('select');
+    this.translationsList.on('select', (item, index) => {
+      const translation = getTranslations()[index];
+      if (translation && onChange) {
+        onChange(translation.id);
+      }
+    });
+    this.screen.key('v', () => this.showTranslationPicker(onChange));
+  }
+
+  setTranslations(activeTranslation) {
+    const translations = getTranslations();
+    this.translationItems = translations.map(t => {
+      const marker = t.id === activeTranslation ? '*' : ' ';
+      return ` ${marker} ${t.shortLabel}`;
+    });
+    this.translationsList.setItems(this.translationItems);
+    const activeIndex = translations.findIndex(t => t.id === activeTranslation);
+    if (activeIndex !== -1) {
+      this.translationsList.select(activeIndex);
+    }
+    this.screen.render();
+  }
+
   setBooks(books) {
-    this.booksList.setItems(books.map(b => ` ${b.abbrev} - ${b.name}`));
+    this.bookItems = books.map(b => ` ${b.abbrev} - ${b.name}`);
+    this.booksList.setItems(this.bookItems);
     this.screen.render();
   }
   
   setChapters(chapters) {
-    this.chaptersList.setItems(chapters.map(c => ` ${c}`));
+    this.chapterItems = chapters.map(c => ` ${c}`);
+    this.chaptersList.setItems(this.chapterItems);
     this.screen.render();
   }
   
   setVerses(verses) {
-    this.versesList.setItems(verses.map(v => ` ${v}`));
+    this.verseItems = verses.map(v => ` ${v}`);
+    this.versesList.setItems(this.verseItems);
     this.screen.render();
+  }
+
+  repaintNavigationLists() {
+    [
+      { list: this.translationsList, items: this.translationItems },
+      { list: this.booksList, items: this.bookItems },
+      { list: this.chaptersList, items: this.chapterItems },
+      { list: this.versesList, items: this.verseItems }
+    ].forEach(({ list, items }) => {
+      if (!list || !items) return;
+      const selected = list.selected;
+      list.setItems(items);
+      if (selected >= 0 && selected < items.length) {
+        list.select(selected);
+      }
+    });
   }
   
   displayScripture(book, chapter, verses) {
@@ -750,6 +852,55 @@ class BibleUI {
     });
   }
 
+  showTranslationPicker(onSelect) {
+    const translations = getTranslations();
+    const picker = blessed.list({
+      parent: this.screen,
+      label: ' Select Bible Version ',
+      top: 'center',
+      left: 'center',
+      width: '45%',
+      height: translations.length + 4,
+      keys: true,
+      vi: true,
+      mouse: true,
+      items: translations.map(t => ` ${t.shortLabel} - ${t.label}`),
+      border: { type: 'line', fg: this.theme.highlight },
+      style: {
+        selected: { bg: this.theme.highlight },
+        item: { fg: this.theme.fg },
+        label: { fg: this.theme.highlight, bold: true }
+      }
+    });
+
+    picker.focus();
+    this.screen.render();
+
+    picker.on('select', (item, index) => {
+      const chosen = translations[index];
+      picker.destroy();
+      if (onSelect) {
+        onSelect(chosen.id);
+      }
+      if (this.activePanel) {
+        this.activePanel.focus();
+      } else {
+        this.booksList.focus();
+      }
+      this.screen.render();
+    });
+
+    picker.key(['escape', 'q'], () => {
+      picker.destroy();
+      if (this.activePanel) {
+        this.activePanel.focus();
+      } else {
+        this.booksList.focus();
+      }
+      this.screen.render();
+    });
+  }
+
   /**
    * Apply the current theme to all UI components and redraw content
    */
@@ -757,6 +908,7 @@ class BibleUI {
     this.theme = getTheme();
     // Update panel styles
     const panels = [
+      { panel: this.translationsList, name: 'Translation', colorKey: 'highlight' },
       { panel: this.booksList, name: 'Books', colorKey: 'book' },
       { panel: this.chaptersList, name: 'Chapters', colorKey: 'chapter' },
       { panel: this.versesList, name: 'Verses', colorKey: 'verse' }
@@ -766,8 +918,21 @@ class BibleUI {
       panel.style.border.fg = isActive ? this.theme.highlight : this.theme.border;
       panel.style.label.fg = isActive ? this.theme.highlight : this.theme[colorKey];
       panel.style.label.bold = !!isActive;
+      if (isActive) {
+        panel.style.selected = {
+          bg: this.theme.highlight,
+          fg: '#000000',
+          bold: true
+        };
+      } else {
+        panel.style.selected = {
+          fg: this.theme[colorKey],
+          bold: true
+        };
+      }
       panel.setLabel(isActive ? ` [*] ${name} ` : ` [ ] ${name} `);
     });
+    this.repaintNavigationLists();
     // Update scripture box border
     const contentBoxActive = this.contentBox === this.activePanel;
     this.contentBox.style.border.fg = contentBoxActive ? this.theme.highlight : this.theme.border;

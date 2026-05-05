@@ -14,16 +14,19 @@ npm install -g bibletui
 
 ```bash
 bible
+bible -kjv
+bible -bt
 ```
 
 ## Keybindings
 
 | Key | Action |
 |-----|--------|
-| `Tab` | Switch panels (Books, Chapters, Verses) |
+| `Tab` | Switch panels (Translation, Books, Chapters, Verses) |
 | `Enter` | Select item |
 | `s` | Search |
 | `r` | Random verse |
+| `v` | Change Bible version |
 | `a` | Add bookmark |
 | `b` | View bookmarks |
 | `d` | Delete bookmark (in bookmark view) |
@@ -33,8 +36,9 @@ bible
 
 ## Features
 
-- Navigate books, chapters, and verses with keyboard
+- Navigate translations, books, chapters, and verses with keyboard
 - Full-text search across all scripture
+- KJV and Biblia Tysiąclecia version selection
 - Bookmarks with optional notes
 - Multiple themes (nord, gruvbox, dracula, solarized, black-metal)
 - Whole chapter or single verse view
@@ -45,9 +49,15 @@ For quick lookups without entering the TUI:
 
 ```bash
 bible -r                          # Random verse
+bible -kjv                        # Open the TUI with KJV preselected
+bible -bt                         # Open the TUI with Biblia Tysiąclecia preselected
 bible verse John 3 16             # Specific verse
 bible chapter Psalms 23           # Full chapter
 bible search "In the beginning"   # Search
+bible -bt verse Jana 3 16         # Polish Biblia Tysiąclecia verse
+bible -v bt verse Jana 3 16       # Polish Biblia Tysiąclecia verse
+bible translation                 # List available translations
+bible translation bt              # Persist default translation
 ```
 
 ## License

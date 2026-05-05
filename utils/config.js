@@ -1,5 +1,6 @@
 const Conf = require('conf');
 const path = require('path');
+const { getTranslation } = require('./translations');
 
 const schema = {
   theme: {
@@ -9,6 +10,7 @@ const schema = {
   },
   translation: {
     type: 'string',
+    enum: ['kjv', 'bt'],
     default: 'kjv'
   },
   fontSize: {
@@ -27,6 +29,8 @@ const schema = {
       type: 'object',
       properties: {
         book: { type: 'string' },
+        bookId: { type: 'string' },
+        translation: { type: 'string' },
         chapter: { type: 'number' },
         verse: { type: 'number' },
         note: { type: 'string' }
@@ -98,8 +102,19 @@ function getTheme() {
 }
 
 function addBookmark(book, chapter, verse, note = '') {
+  return addBookmarkForTranslation(config.get('translation'), book, chapter, verse, note);
+}
+
+function addBookmarkForTranslation(translation, book, chapter, verse, note = '') {
   const bookmarks = config.get('bookmarks');
-  bookmarks.push({ book, chapter, verse, note });
+  bookmarks.push({
+    translation: getTranslation(translation) ? translation : 'kjv',
+    bookId: book.id || book.bookId || book.abbrev || book,
+    book: book.name || book.book || book,
+    chapter,
+    verse,
+    note
+  });
   config.set('bookmarks', bookmarks);
 }
 
@@ -136,13 +151,18 @@ function moveBookmark(fromIndex, toIndex) {
 }
 
 function getBookmarks() {
-  return config.get('bookmarks');
+  return config.get('bookmarks').map(bookmark => ({
+    translation: bookmark.translation || 'kjv',
+    bookId: bookmark.bookId || bookmark.book,
+    ...bookmark
+  }));
 }
 
 module.exports = {
   config,
   getTheme,
   addBookmark,
+  addBookmarkForTranslation,
   removeBookmark,
   updateBookmark,
   moveBookmark,

@@ -3,21 +3,47 @@
 const { program } = require('commander');
 const blessed = require('blessed');
 const BibleReader = require('../utils/bible');
-const { config, addBookmark, removeBookmark, updateBookmark, moveBookmark, getBookmarks } = require('../utils/config');
+const { config, addBookmarkForTranslation, getBookmarks } = require('../utils/config');
 
-const bible = new BibleReader(config.get('translation'));
-// Early handler for random verse flag (e.g., -r or --random)
-{
-  const rawArgs = process.argv.slice(2);
-  if (rawArgs.includes('-r') || rawArgs.includes('--random')) {
-    const rand = bible.getRandomVerse();
-    if (rand) {
-      console.log(`${rand.book} ${rand.chapter}:${rand.verse} - ${rand.text}`);
+let bible;
+let translationOverride;
+
+const TRANSLATION_FLAGS = {
+  '-kjv': 'kjv',
+  '--kjv': 'kjv',
+  '-bt': 'bt',
+  '--bt': 'bt'
+};
+
+function normalizeTranslationFlags(args) {
+  const normalized = [];
+
+  args.forEach(arg => {
+    const translation = TRANSLATION_FLAGS[arg.toLowerCase()];
+    if (translation) {
+      normalized.push('--translation', translation);
     } else {
-      console.error('No verse found');
+      normalized.push(arg);
     }
-    process.exit(0);
+  });
+
+  return normalized;
+}
+
+function getSelectedTranslation() {
+  const options = program.opts();
+  return options.translation || translationOverride || config.get('translation');
+}
+
+function getBible() {
+  if (!bible || bible.translation !== getSelectedTranslation()) {
+    bible = new BibleReader(getSelectedTranslation());
   }
+  return bible;
+}
+
+function formatVerse(result) {
+  return `${result.book} ${result.chapter}:${result.verse} - ${result.text}`;
 }
 
 // Only load UI in interactive mode to prevent terminal issues
@@ -33,7 +59,10 @@ program
   .name('bible')
   .description('A riced-out CLI tool for reading the Bible')
   .version('0.1.0')
-  .option('-r, --random', 'Display a random verse');
+  .option('-r, --random', 'Display a random verse')
+  .option('--kjv', 'Open using King James Version')
+  .option('--bt', 'Open using Biblia Tysiąclecia')
+  .option('-v, --translation <translation>', 'Bible translation to use (kjv, bt)');
 
 
 program
@@ -58,9 +87,11 @@ program
   .command('verse <book> <chapter> <verse>')
   .description('Display a specific verse')
   .action((book, chapter, verse) => {
-    const result = bible.getVerse(book, chapter, verse);
+    const activeBible = getBible();
+    const result = activeBible.getVerse(book, chapter, verse);
+    const bookData = activeBible.getBook(book);
     if (result) {
-      console.log(`${book} ${chapter}:${verse} - ${result.text}`);
+      console.log(`${bookData.name} ${chapter}:${verse} - ${result.text}`);
     } else {
       console.error('Verse not found');
     }
@@ -70,9 +101,11 @@ program
   .command('chapter <book> <chapter>')
   .description('Display a specific chapter')
   .action((book, chapter) => {
-    const chapterData = bible.getChapter(book, chapter);
+    const activeBible = getBible();
+    const chapterData = activeBible.getChapter(book, chapter);
+    const bookData = activeBible.getBook(book);
     if (chapterData) {
-      console.log(`${book} ${chapter}`);
+      console.log(`${bookData.name} ${chapter}`);
       chapterData.verses.forEach(verse => {
         console.log(`${verse.verse}. ${verse.text}`);
       });
@@ -85,18 +118,49 @@ program
   .command('search <query>')
   .description('Search the Bible')
   .action((query) => {
-    const results = bible.search(query);
+    const results = getBible().search(query);
     console.log(`Found ${results.length} results for "${query}":`);
     results.forEach(result => {
-      console.log(`${result.book} ${result.chapter}:${result.verse} - ${result.text}`);
+      console.log(formatVerse(result));
     });
+  });
+
+program
+  .command('translation [translation]')
+  .description('List or set the default Bible translation')
+  .action((translation) => {
+    const translations = BibleReader.getTranslations();
+    if (!translation) {
+      const active = config.get('translation');
+      translations.forEach(item => {
+        const marker = item.id === active ? '*' : ' ';
+        console.log(`${marker} ${item.id} - ${item.label}`);
+      });
+      return;
+    }
+
+    if (!translations.some(item => item.id === translation)) {
+      console.error(`Invalid translation. Choose from: ${translations.map(item => item.id).join(', ')}`);
+      process.exitCode = 1;
+      return;
+    }
+
+    config.set('translation', translation);
+    const chosen = translations.find(item => item.id === translation);
+    console.log(`Default translation set to ${chosen.id} - ${chosen.label}`);
   });
 
 program
   .command('bookmark <book> <chapter> <verse> [note]')
   .description('Add a bookmark')
   .action((book, chapter, verse, note) => {
-    addBookmark(book, parseInt(chapter), parseInt(verse), note);
+    const activeBible = getBible();
+    const bookData = activeBible.getBook(book);
+    if (!bookData) {
+      console.error('Book not found');
+      return;
+    }
+    addBookmarkForTranslation(activeBible.translation, bookData, parseInt(chapter), parseInt(verse), note);
     console.log(`Bookmark added for ${book} ${chapter}:${verse}`);
   });
 
@@ -107,7 +171,7 @@ program
     const bookmarks = getBookmarks();
     console.log('Bookmarks:');
     bookmarks.forEach((bookmark, index) => {
-      console.log(`${index + 1}. ${bookmark.book} ${bookmark.chapter}:${bookmark.verse}${bookmark.note ? ` - ${bookmark.note}` : ''}`);
+      console.log(`${index + 1}. [${bookmark.translation}] ${bookmark.book} ${bookmark.chapter}:${bookmark.verse}${bookmark.note ? ` - ${bookmark.note}` : ''}`);
     });
   });
 
@@ -125,26 +189,46 @@ program
 
 // Interactive Bible reader
 function startInteractiveBible() {
-  const books = bible.getBooks();
+  bible = new BibleReader(getSelectedTranslation());
+  let books = bible.getBooks();
+  ui.setTranslations(bible.translation);
   ui.setBooks(books);
 
   // Track currently selected verse for bookmarking
   let currentSelection = {
+    translation: bible.translation,
+    bookId: null,
     book: null,
     chapter: null,
     verse: null
   };
 
+  function getBookForTarget(target) {
+    return (target.bookId && bible.getBookById(target.bookId)) || bible.getBook(target.book);
+  }
+
+  function updateCurrentSelection(book, chapter, verse) {
+    currentSelection = {
+      translation: bible.translation,
+      bookId: book.id,
+      book: book.name,
+      chapter,
+      verse
+    };
+  }
+
   // Helper function to navigate to a specific verse and update UI
   function navigateToVerse(target) {
     if (!target) return;
 
-    const bookData = bible.getBook(target.book);
-    const book = books.find(b => b.name === target.book);
+    const bookData = getBookForTarget(target);
+    if (!bookData) return;
+    const book = books.find(b => b.id === bookData.id);
     const chapter = bookData.chapters.find(c => c.chapter === target.chapter);
+    if (!book || !chapter) return;
 
     // Update book selection
-    const bookIndex = books.findIndex(b => b.name === target.book);
+    const bookIndex = books.findIndex(b => b.id === bookData.id);
     if (bookIndex !== -1) {
       ui.booksList.select(bookIndex);
 
@@ -175,16 +259,12 @@ function startInteractiveBible() {
     }
 
     // Display the verse
-    ui.contentBox.setContent(`{bold}${target.book} ${target.chapter}:${target.verse}{/bold}\n\n${target.text}`);
+    ui.contentBox.setContent(`{bold}${bookData.name} ${target.chapter}:${target.verse}{/bold}\n\n${target.text}`);
     ui.contentBox.setScrollPerc(0);
-    ui.setStatus(`${target.book} ${target.chapter}:${target.verse}`);
+    ui.setStatus(`${bible.getTranslation().shortLabel}: ${bookData.name} ${target.chapter}:${target.verse}`);
 
     // Update current selection
-    currentSelection = {
-      book: target.book,
-      chapter: target.chapter,
-      verse: target.verse
-    };
+    updateCurrentSelection(bookData, target.chapter, target.verse);
 
     ui.render();
   }
@@ -193,11 +273,13 @@ function startInteractiveBible() {
   function navigateToChapter(target) {
     if (!target) return;
 
-    const bookData = bible.getBook(target.book);
-    const book = books.find(b => b.name === target.book);
+    const bookData = getBookForTarget(target);
+    if (!bookData) return;
+    const book = books.find(b => b.id === bookData.id);
     const chapter = bookData.chapters.find(c => c.chapter === target.chapter);
+    if (!book || !chapter) return;
 
-    const bookIndex = books.findIndex(b => b.name === target.book);
+    const bookIndex = books.findIndex(b => b.id === bookData.id);
     if (bookIndex !== -1) {
       ui.booksList.select(bookIndex);
 
@@ -219,13 +301,9 @@ function startInteractiveBible() {
     }
 
     ui.displayScripture(book, chapter, chapter.verses);
-    ui.setStatus(`Reading: ${target.book} ${target.chapter}`);
+    ui.setStatus(`${bible.getTranslation().shortLabel}: Reading ${bookData.name} ${target.chapter}`);
 
-    currentSelection = {
-      book: target.book,
-      chapter: target.chapter,
-      verse: chapter.verses[0].verse
-    };
+    updateCurrentSelection(bookData, target.chapter, chapter.verses[0].verse);
 
     ui.render();
   }
@@ -289,6 +367,58 @@ function startInteractiveBible() {
       }
     }
   );
+
+  function switchTranslation(translation, target = currentSelection) {
+    try {
+      bible.setTranslation(translation);
+      config.set('translation', translation);
+      books = bible.getBooks();
+      ui.setTranslations(bible.translation);
+      ui.setBooks(books);
+      ui.setChapters([]);
+      ui.setVerses([]);
+
+      const book = target && target.bookId ? bible.getBookById(target.bookId) : null;
+      if (book && target.chapter) {
+        if (target.verse) {
+          const verse = bible.getVerse(book.id, target.chapter, target.verse);
+          if (verse) {
+            navigateToVerse({
+              bookId: book.id,
+              book: book.name,
+              chapter: target.chapter,
+              verse: target.verse,
+              text: verse.text
+            });
+            return;
+          }
+        }
+
+        const chapter = bible.getChapter(book.id, target.chapter);
+        if (chapter) {
+          navigateToChapter({ bookId: book.id, book: book.name, chapter: target.chapter });
+          return;
+        }
+      }
+
+      currentSelection = {
+        translation: bible.translation,
+        bookId: null,
+        book: null,
+        chapter: null,
+        verse: null
+      };
+      ui.setStatus(`Version: ${bible.getTranslation().label}`);
+      ui.booksList.focus();
+      ui.render();
+    } catch (error) {
+      ui.setStatus(error.message);
+    }
+  }
+
+  ui.setTranslationChange((translation) => {
+    switchTranslation(translation);
+  });
   
   // Define event handlers outside to avoid multiple registrations
   // Chapter selection handler: show chapter & prepare verse options (including whole chapter)
@@ -318,22 +448,14 @@ function startInteractiveBible() {
         // 'All' selected: show entire chapter
         ui.displayScripture(selectedBook, selectedChapter, selectedChapter.verses);
         ui.setStatus(`Reading: ${selectedBook.name} ${selectedChapter.chapter}`);
-        currentSelection = {
-          book: selectedBook.name,
-          chapter: selectedChapter.chapter,
-          verse: null // Whole chapter, no specific verse
-        };
+        updateCurrentSelection(selectedBook, selectedChapter.chapter, null);
       } else {
         // Specific verse selected (index-1)
         const v = selectedChapter.verses[verseIndex - 1];
         ui.contentBox.setContent(`{bold}${selectedBook.name} ${selectedChapter.chapter}:${v.verse}{/bold}\n\n${v.text}`);
         ui.contentBox.setScrollPerc(0); // Reset scroll to top
         ui.setStatus(`Selected: ${selectedBook.name} ${selectedChapter.chapter}:${v.verse}`);
-        currentSelection = {
-          book: selectedBook.name,
-          chapter: selectedChapter.chapter,
-          verse: v.verse
-        };
+        updateCurrentSelection(selectedBook, selectedChapter.chapter, v.verse);
       }
       ui.render();
     });
@@ -342,7 +464,7 @@ function startInteractiveBible() {
   // Book selection
   ui.booksList.on('select', (item, index) => {
     const selectedBook = books[index];
-    const bookData = bible.getBook(selectedBook.name);
+    const bookData = bible.getBookById(selectedBook.id);
     const chapters = bookData.chapters.map(c => c.chapter);
     
     ui.setChapters(chapters);
@@ -360,13 +482,13 @@ function startInteractiveBible() {
       const results = bible.search(query);
       ui.showSearchResults(results, query, (result) => {
         // Navigate to the selected search result
-        const bookData = bible.getBook(result.book);
-        const book = books.find(b => b.name === result.book);
+        const bookData = bible.getBookById(result.bookId);
+        const book = books.find(b => b.id === result.bookId);
         const chapter = bookData.chapters.find(c => c.chapter === result.chapter);
         const verse = chapter.verses.find(v => v.verse === result.verse);
 
         // Find the book index and select it in the books list
-        const bookIndex = books.findIndex(b => b.name === result.book);
+        const bookIndex = books.findIndex(b => b.id === result.bookId);
         if (bookIndex !== -1) {
           ui.booksList.select(bookIndex);
 
@@ -403,11 +525,7 @@ function startInteractiveBible() {
           ui.setStatus(`Search result: ${result.book} ${result.chapter}:${result.verse}`);
 
           // Update current selection for bookmarking
-          currentSelection = {
-            book: result.book,
-            chapter: result.chapter,
-            verse: result.verse
-          };
+          updateCurrentSelection(book, result.chapter, result.verse);
         }
 
         // Restore focus to content box
@@ -421,14 +539,25 @@ function startInteractiveBible() {
   ui.screen.key('b', () => {
     const bookmarks = getBookmarks();
     ui.showBookmarks(bookmarks, (bookmark) => {
+      if (bookmark.translation && bookmark.translation !== bible.translation) {
+        switchTranslation(bookmark.translation, bookmark);
+      }
       // Navigate to the selected bookmark
-      const bookData = bible.getBook(bookmark.book);
-      const book = books.find(b => b.name === bookmark.book);
+      const bookData = (bookmark.bookId && bible.getBookById(bookmark.bookId)) || bible.getBook(bookmark.book);
+      if (!bookData) {
+        ui.setStatus('Bookmarked book not found');
+        return;
+      }
+      const book = books.find(b => b.id === bookData.id);
       const chapter = bookData.chapters.find(c => c.chapter === bookmark.chapter);
+      if (!chapter) {
+        ui.setStatus('Bookmarked chapter not found');
+        return;
+      }
       const verse = chapter.verses.find(v => v.verse === bookmark.verse);
 
       // Find the book index and select it in the books list
-      const bookIndex = books.findIndex(b => b.name === bookmark.book);
+      const bookIndex = books.findIndex(b => b.id === bookData.id);
       if (bookIndex !== -1) {
         ui.booksList.select(bookIndex);
 
@@ -460,16 +589,12 @@ function startInteractiveBible() {
 
       // Display the bookmarked verse
       if (verse) {
-        ui.contentBox.setContent(`{bold}${bookmark.book} ${bookmark.chapter}:${bookmark.verse}{/bold}\n\n${verse.text}`);
+        ui.contentBox.setContent(`{bold}${bookData.name} ${bookmark.chapter}:${bookmark.verse}{/bold}\n\n${verse.text}`);
         ui.contentBox.setScrollPerc(0); // Reset scroll to top
-        ui.setStatus(`Bookmark: ${bookmark.book} ${bookmark.chapter}:${bookmark.verse}`);
+        ui.setStatus(`Bookmark: ${bible.getTranslation().shortLabel} ${bookData.name} ${bookmark.chapter}:${bookmark.verse}`);
 
         // Update current selection for bookmarking
-        currentSelection = {
-          book: bookmark.book,
-          chapter: bookmark.chapter,
-          verse: bookmark.verse
-        };
+        updateCurrentSelection(bookData, bookmark.chapter, bookmark.verse);
       }
 
       // Restore focus to content box
@@ -492,13 +617,13 @@ function startInteractiveBible() {
     const randomVerse = bible.getRandomVerse();
     if (randomVerse) {
       // Get the full book data to display it properly
-      const bookData = bible.getBook(randomVerse.book);
-      const book = books.find(b => b.name === randomVerse.book);
+      const bookData = bible.getBookById(randomVerse.bookId);
+      const book = books.find(b => b.id === randomVerse.bookId);
       const chapter = bookData.chapters.find(c => c.chapter === randomVerse.chapter);
       const verse = chapter.verses.find(v => v.verse === randomVerse.verse);
 
       // Find the book index and select it in the books list
-      const bookIndex = books.findIndex(b => b.name === randomVerse.book);
+      const bookIndex = books.findIndex(b => b.id === randomVerse.bookId);
       if (bookIndex !== -1) {
         ui.booksList.select(bookIndex);
 
@@ -531,14 +656,10 @@ function startInteractiveBible() {
       // Display the random verse
       ui.contentBox.setContent(`{bold}${randomVerse.book} ${randomVerse.chapter}:${randomVerse.verse}{/bold}\n\n${randomVerse.text}`);
       ui.contentBox.setScrollPerc(0); // Reset scroll to top
-      ui.setStatus(`Random verse: ${randomVerse.book} ${randomVerse.chapter}:${randomVerse.verse}`);
+      ui.setStatus(`Random verse: ${bible.getTranslation().shortLabel} ${randomVerse.book} ${randomVerse.chapter}:${randomVerse.verse}`);
 
       // Update current selection for bookmarking
-      currentSelection = {
-        book: randomVerse.book,
-        chapter: randomVerse.chapter,
-        verse: randomVerse.verse
-      };
+      updateCurrentSelection(book, randomVerse.chapter, randomVerse.verse);
 
       ui.render();
     } else {
@@ -565,13 +686,17 @@ function startInteractiveBible() {
 
       notePrompt.input('Enter a note for this bookmark (or leave empty):', '', (err, note) => {
         if (!err) {
-          addBookmark(
-            currentSelection.book,
+          addBookmarkForTranslation(
+            bible.translation,
+            {
+              id: currentSelection.bookId,
+              name: currentSelection.book
+            },
             currentSelection.chapter,
             currentSelection.verse,
             note || ''
           );
-          ui.setStatus(`Bookmark added: ${currentSelection.book} ${currentSelection.chapter}:${currentSelection.verse}`);
+          ui.setStatus(`Bookmark added: ${bible.getTranslation().shortLabel} ${currentSelection.book} ${currentSelection.chapter}:${currentSelection.verse}`);
         } else {
           // Cancelled - restore focus
           ui.contentBox.focus();
@@ -584,7 +709,7 @@ function startInteractiveBible() {
   });
 
   // Initialize focus
-  ui.booksList.focus();
+  ui.translationsList.focus();
   ui.render();
 }
 
@@ -593,8 +718,9 @@ program
   .command('demo')
   .description('Run a simple demo without TUI')
   .action(() => {
+    const activeBible = getBible();
     // Display available books
-    const books = bible.getBooks();
+    const books = activeBible.getBooks();
     displayText('Available Books:');
     books.forEach(book => {
       console.log(`- ${book.abbrev}: ${book.name}`);
@@ -603,7 +729,7 @@ program
     // Find a book that exists in the data
     const sampleBook = books[0];
     const bookName = sampleBook.name;
-    const bookData = bible.getBook(bookName);
+    const bookData = activeBible.getBook(bookName);
     
     // Find the first chapter and verse with valid data
     let chapterNum, verseNum, verseText;
@@ -636,14 +762,29 @@ program
     
     // Show search results
     displayText('\nSearch Results for "God":');
-    const results = bible.search('God');
+    const results = activeBible.search('God');
     results.slice(0, 5).forEach(result => { // Only show first 5 results
       console.log(`${result.book} ${result.chapter}:${result.verse} - ${result.text}`);
     });
   });
 
+const rawArgs = process.argv.slice(2);
+const normalizedArgs = normalizeTranslationFlags(rawArgs);
+const parsedArgv = [process.argv[0], process.argv[1], ...normalizedArgs];
+
+function readTranslationFromArgs(args) {
+  const translationFlagIndex = args.findIndex(arg => arg === '-v' || arg === '--translation');
+  if (translationFlagIndex === -1) {
+    return null;
+  }
+
+  return args[translationFlagIndex + 1] || null;
+}
+
+translationOverride = readTranslationFromArgs(normalizedArgs);
+
 // Process CLI arguments
-if (process.argv.length <= 2) {
+if (normalizedArgs.length === 0 || (normalizedArgs.length === 2 && normalizedArgs[0] === '--translation')) {
   try {
     // Load UI only in interactive mode
     const BibleUI = require('../utils/ui');
@@ -657,13 +798,25 @@ if (process.argv.length <= 2) {
   }
 } else {
   // Parse commands and options
-  program.parse(process.argv);
+  if (normalizedArgs.includes('-r') || normalizedArgs.includes('--random')) {
+    const translation = translationOverride || config.get('translation');
+    bible = new BibleReader(translation);
+    const result = bible.getRandomVerse();
+    if (result) {
+      console.log(formatVerse(result));
+    } else {
+      console.error('No verse found');
+    }
+    process.exit(0);
+  }
+
+  program.parse(parsedArgv);
   const opts = program.opts();
   // Handle random verse flag
   if (opts.random) {
-    const result = bible.getRandomVerse();
+    const result = getBible().getRandomVerse();
     if (result) {
-      console.log(`${result.book} ${result.chapter}:${result.verse} - ${result.text}`);
+      console.log(formatVerse(result));
     } else {
       console.error('No verse found');
     }
