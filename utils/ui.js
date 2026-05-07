@@ -21,6 +21,7 @@ class BibleUI {
     this.onNextChapter = null;
     this.onPrevChapter = null;
     this.onTranslationChange = null;
+    this.activeModal = null;
     this.translationItems = [];
     this.bookItems = [];
     this.chapterItems = [];
@@ -31,6 +32,46 @@ class BibleUI {
     this.screen.key('C-c', () => {
       process.exit(0);
     });
+  }
+
+  restoreFocus(defaultPanel = this.contentBox) {
+    if (this.activePanel) {
+      this.activePanel.focus();
+    } else {
+      defaultPanel.focus();
+    }
+  }
+
+  setActiveModal(type, element) {
+    this.activeModal = { type, element };
+  }
+
+  clearActiveModal(element) {
+    if (!this.activeModal) return;
+    if (!element || this.activeModal.element === element) {
+      this.activeModal = null;
+    }
+  }
+
+  isModalOpen(type) {
+    return !!this.activeModal && (!type || this.activeModal.type === type);
+  }
+
+  closeActiveModal(type) {
+    if (!this.activeModal || (type && this.activeModal.type !== type)) {
+      return false;
+    }
+
+    const { element } = this.activeModal;
+    this.activeModal = null;
+    if (element && typeof element.destroy === 'function') {
+      element.destroy();
+    } else if (element && typeof element.hide === 'function') {
+      element.hide();
+    }
+    this.restoreFocus();
+    this.screen.render();
+    return true;
   }
   
   initLayout() {
@@ -439,19 +480,19 @@ class BibleUI {
   }
 
   setBooks(books) {
-    this.bookItems = books.map(b => ` ${b.abbrev} - ${b.name}`);
+    this.bookItems = books.map(b => ` ${b.displayAbbrev || b.abbrev} - ${b.displayName || b.name}`);
     this.booksList.setItems(this.bookItems);
     this.screen.render();
   }
   
   setChapters(chapters) {
-    this.chapterItems = chapters.map(c => ` ${c}`);
+    this.chapterItems = chapters.map(c => ` ${c.displayNumber || c.chapter || c}`);
     this.chaptersList.setItems(this.chapterItems);
     this.screen.render();
   }
   
   setVerses(verses) {
-    this.verseItems = verses.map(v => ` ${v}`);
+    this.verseItems = verses.map(v => ` ${v.displayNumber || v.verse || v}`);
     this.versesList.setItems(this.verseItems);
     this.screen.render();
   }
@@ -476,10 +517,11 @@ class BibleUI {
     // remember last displayed scripture for redraw on theme change
     this.lastDisplay = { type: 'scripture', book, chapter, verses };
     const theme = getTheme();
-    let content = `{bold}${book.name} ${chapter.chapter}{/bold}\n\n`;
+    const chapterNumber = chapter.displayNumber || chapter.chapter;
+    let content = `{bold}${book.name} ${chapterNumber}{/bold}\n\n`;
 
     verses.forEach(verse => {
-      const verseNum = chalk.hex(theme.verse)(`${verse.verse} `);
+      const verseNum = chalk.hex(theme.verse)(`${verse.displayNumber || verse.verse} `);
       content += `${verseNum}${verse.text}\n\n`;
     });
 
@@ -494,6 +536,8 @@ class BibleUI {
   }
   
   showSearchPrompt(callback) {
+    if (this.isModalOpen('search')) return;
+
     const searchPrompt = blessed.prompt({
       parent: this.screen,
       border: { type: 'line' },
@@ -506,23 +550,23 @@ class BibleUI {
       keys: true,
       vi: true
     });
+
+    this.setActiveModal('search', searchPrompt);
     
     searchPrompt.input('Enter search term:', '', (err, value) => {
+      this.clearActiveModal(searchPrompt);
       if (!err && value) {
         callback(value);
       } else {
         // Cancelled or empty - restore focus
-        if (this.activePanel) {
-          this.activePanel.focus();
-        } else {
-          this.contentBox.focus();
-        }
+        this.restoreFocus();
       }
       this.screen.render();
     });
   }
   
   showSearchResults(results, query, onSelect) {
+    this.closeActiveModal('search');
     // remember last search results for redraw on theme change
     this.lastDisplay = { type: 'search', results, query };
     if (results.length === 0) {
@@ -565,11 +609,13 @@ class BibleUI {
 
     searchList.setItems(items);
     searchList.focus();
+    this.setActiveModal('search', searchList);
 
     // Handle selection
     searchList.on('select', (item, index) => {
       const result = results[index];
       searchList.destroy();
+      this.clearActiveModal(searchList);
       this.screen.render();
       if (onSelect) {
         onSelect(result);
@@ -579,12 +625,9 @@ class BibleUI {
     // Handle cancel
     searchList.key(['escape', 'q'], () => {
       searchList.destroy();
+      this.clearActiveModal(searchList);
       // Restore focus to active panel or default to content box
-      if (this.activePanel) {
-        this.activePanel.focus();
-      } else {
-        this.contentBox.focus();
-      }
+      this.restoreFocus();
       this.screen.render();
     });
 
@@ -592,6 +635,9 @@ class BibleUI {
   }
   
   showBookmarks(bookmarks, onSelect, onUpdate) {
+    if (this.closeActiveModal('bookmarks')) return;
+    if (this.isModalOpen()) return;
+
     // remember last bookmarks display for redraw on theme change
     this.lastDisplay = { type: 'bookmarks', bookmarks };
     if (bookmarks.length === 0) {
@@ -649,6 +695,7 @@ class BibleUI {
         fg: this.theme.verse
       }
     });
+    this.setActiveModal('bookmarks', container);
 
     // Helper function to refresh the list (optionally select a specific index)
     const refreshList = (selectIndex) => {
@@ -675,12 +722,9 @@ class BibleUI {
     // Handle cancel - set up BEFORE focusing
     bookmarksList.key(['escape', 'q'], () => {
       container.destroy();
+      this.clearActiveModal(container);
       // Restore focus to active panel or default to content box
-      if (this.activePanel) {
-        this.activePanel.focus();
-      } else {
-        this.contentBox.focus();
-      }
+      this.restoreFocus();
       this.screen.render();
     });
 
@@ -688,6 +732,7 @@ class BibleUI {
     bookmarksList.on('select', (item, index) => {
       const bookmark = bookmarks[index];
       container.destroy();
+      this.clearActiveModal(container);
       this.screen.render();
       if (onSelect) {
         onSelect(bookmark);
@@ -704,13 +749,10 @@ class BibleUI {
         }
         if (bookmarks.length === 0) {
           container.destroy();
+          this.clearActiveModal(container);
           this.setStatus('All bookmarks deleted');
           // Restore focus when all bookmarks deleted
-          if (this.activePanel) {
-            this.activePanel.focus();
-          } else {
-            this.contentBox.focus();
-          }
+          this.restoreFocus();
           this.screen.render();
         } else {
           refreshList();

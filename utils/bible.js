@@ -28,6 +28,7 @@ class BibleReader {
     }
     this.translation = translation;
     this.data = this.loadBibleData(translation);
+    this.applyAvailabilityLabels();
     return this.getTranslation();
   }
 
@@ -108,7 +109,10 @@ class BibleReader {
       id: book.id,
       name: book.name,
       abbrev: book.abbrev,
-      aliases: book.aliases || []
+      aliases: book.aliases || [],
+      availabilityLabel: book.availabilityLabel || '',
+      displayName: book.displayName || book.name,
+      displayAbbrev: book.displayAbbrev || book.abbrev
     }));
   }
 
@@ -166,8 +170,11 @@ class BibleReader {
               translation: this.translation,
               bookId: book.id,
               book: book.name,
+              bookDisplay: book.displayName || book.name,
               chapter: chapter.chapter,
+              chapterDisplay: chapter.displayNumber || String(chapter.chapter),
               verse: verse.verse,
+              verseDisplay: verse.displayNumber || String(verse.verse),
               text: text
             });
           }
@@ -194,9 +201,12 @@ class BibleReader {
     const verse = chapter.verses[Math.floor(Math.random() * chapter.verses.length)];
     return {
       book: book.name,
+      bookDisplay: book.displayName || book.name,
       bookId: book.id,
       chapter: chapter.chapter,
+      chapterDisplay: chapter.displayNumber || String(chapter.chapter),
       verse: verse.verse,
+      verseDisplay: verse.displayNumber || String(verse.verse),
       text: verse.text
     };
   }
@@ -395,7 +405,12 @@ class BibleReader {
    * Normalize raw Bible JSON into proper chapters and verses structure
    */
   normalizeData(raw, translation) {
+    return BibleReader.normalizeData(raw, translation);
+  }
+
+  static normalizeData(raw, translation) {
     if (!raw || !Array.isArray(raw.books)) return raw;
+    const originalOrder = new Map(raw.books.map((book, index) => [book, index]));
     raw.books.forEach((book, index) => {
       const meta = book.id ? getBookMetaById(book.id) : (getBookMetaByName(book.name) || BOOKS[index]);
       if (meta) {
@@ -440,12 +455,128 @@ class BibleReader {
       });
       book.chapters = fixed;
     });
+    BibleReader.mergeAdditionsToEsther(raw);
     raw.books.sort((a, b) => {
       const aIndex = BOOKS.findIndex(book => book.id === a.id);
       const bIndex = BOOKS.findIndex(book => book.id === b.id);
-      return aIndex - bIndex;
+      if (aIndex !== -1 && bIndex !== -1) return aIndex - bIndex;
+      if (aIndex !== -1 || bIndex !== -1) {
+        return (originalOrder.get(a) || 0) - (originalOrder.get(b) || 0);
+      }
+      return (originalOrder.get(a) || 0) - (originalOrder.get(b) || 0);
     });
     return raw;
+  }
+
+  static mergeAdditionsToEsther(raw) {
+    const esther = raw.books.find(book => book.id === 'EST');
+    const additions = raw.books.find(book => book.id === 'AES' || book.abbrev === 'AddEsth');
+    if (!additions) return;
+
+    if (esther && Array.isArray(additions.chapters) && additions.chapters.length > 0) {
+      additions.chapters.forEach(additionChapter => {
+        const existing = esther.chapters.find(chapter => chapter.chapter === additionChapter.chapter);
+        if (!existing) {
+          esther.chapters.push(additionChapter);
+          return;
+        }
+
+        const seenVerses = new Set(existing.verses.map(verse => verse.verse));
+        additionChapter.verses.forEach(verse => {
+          if (!seenVerses.has(verse.verse)) {
+            existing.verses.push(verse);
+          }
+        });
+        existing.verses.sort((a, b) => a.verse - b.verse);
+      });
+      esther.chapters.sort((a, b) => a.chapter - b.chapter);
+    }
+
+    raw.books = raw.books.filter(book => book !== additions);
+  }
+
+  static getAvailability() {
+    if (BibleReader.availabilityCache) {
+      return BibleReader.availabilityCache;
+    }
+
+    const availability = {
+      translationCount: getTranslations().length,
+      books: new Map(),
+      chapters: new Map(),
+      verses: new Map()
+    };
+
+    getTranslations().forEach(translation => {
+      const dataPath = path.join(__dirname, '..', 'src', 'data', translation.file);
+      const rawData = fs.readFileSync(dataPath, 'utf8');
+      const data = BibleReader.normalizeData(JSON.parse(rawData), translation.id);
+
+      data.books.forEach(book => {
+        BibleReader.addAvailability(availability.books, book.id, translation.id);
+        book.chapters.forEach(chapter => {
+          const chapterKey = `${book.id}:${chapter.chapter}`;
+          BibleReader.addAvailability(availability.chapters, chapterKey, translation.id);
+          chapter.verses.forEach(verse => {
+            BibleReader.addAvailability(availability.verses, `${chapterKey}:${verse.verse}`, translation.id);
+          });
+        });
+      });
+    });
+
+    BibleReader.availabilityCache = availability;
+    return availability;
+  }
+
+  static addAvailability(map, key, translation) {
+    if (!map.has(key)) {
+      map.set(key, new Set());
+    }
+    map.get(key).add(translation);
+  }
+
+  static formatAvailability(translations, totalTranslations) {
+    if (!translations || translations.size === totalTranslations) {
+      return '';
+    }
+
+    const labels = getTranslations()
+      .filter(translation => translations.has(translation.id))
+      .map(translation => translation.id.toUpperCase());
+    return labels.length ? `(${labels.join(', ')})` : '';
+  }
+
+  applyAvailabilityLabels() {
+    const availability = BibleReader.getAvailability();
+
+    this.data.books.forEach(book => {
+      book.availabilityLabel = BibleReader.formatAvailability(
+        availability.books.get(book.id),
+        availability.translationCount
+      );
+      book.displayName = book.availabilityLabel ? `${book.name} ${book.availabilityLabel}` : book.name;
+      book.displayAbbrev = book.abbrev;
+
+      book.chapters.forEach(chapter => {
+        chapter.availabilityLabel = BibleReader.formatAvailability(
+          availability.chapters.get(`${book.id}:${chapter.chapter}`),
+          availability.translationCount
+        );
+        chapter.displayNumber = chapter.availabilityLabel
+          ? `${chapter.chapter} ${chapter.availabilityLabel}`
+          : String(chapter.chapter);
+
+        chapter.verses.forEach(verse => {
+          verse.availabilityLabel = BibleReader.formatAvailability(
+            availability.verses.get(`${book.id}:${chapter.chapter}:${verse.verse}`),
+            availability.translationCount
+          );
+          verse.displayNumber = verse.availabilityLabel
+            ? `${verse.verse} ${verse.availabilityLabel}`
+            : String(verse.verse);
+        });
+      });
+    });
   }
 }
 

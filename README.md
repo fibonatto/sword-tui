@@ -16,6 +16,7 @@ npm install -g bibletui
 bible
 bible -kjv
 bible -bt
+bible -nrsv
 ```
 
 ## Keybindings
@@ -38,7 +39,7 @@ bible -bt
 
 - Navigate translations, books, chapters, and verses with keyboard
 - Full-text search across all scripture
-- KJV and Biblia Tysiąclecia version selection
+- KJV (Protestant), BT (Catholic), and NRSV (Ecumenical / Academic) version selection
 - Bookmarks with optional notes
 - Multiple themes (nord, gruvbox, dracula, solarized, black-metal)
 - Whole chapter or single verse view
@@ -49,13 +50,15 @@ For quick lookups without entering the TUI:
 
 ```bash
 bible -r                          # Random verse
-bible -kjv                        # Open the TUI with KJV preselected
-bible -bt                         # Open the TUI with Biblia Tysiąclecia preselected
+bible -kjv                        # Open the TUI with KJV (Protestant) preselected
+bible -bt                         # Open the TUI with BT (Catholic) preselected
+bible -nrsv                       # Open the TUI with NRSV (Ecumenical) preselected
 bible verse John 3 16             # Specific verse
 bible chapter Psalms 23           # Full chapter
 bible search "In the beginning"   # Search
 bible -bt verse Jana 3 16         # Polish Biblia Tysiąclecia verse
 bible -v bt verse Jana 3 16       # Polish Biblia Tysiąclecia verse
+bible -v nrsv verse John 3 16     # NRSV verse
 bible translation                 # List available translations
 bible translation bt              # Persist default translation
 ```

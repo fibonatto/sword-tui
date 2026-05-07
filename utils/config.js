@@ -1,6 +1,6 @@
 const Conf = require('conf');
 const path = require('path');
-const { getTranslation } = require('./translations');
+const { getTranslation, getTranslations } = require('./translations');
 
 const schema = {
   theme: {
@@ -10,7 +10,7 @@ const schema = {
   },
   translation: {
     type: 'string',
-    enum: ['kjv', 'bt'],
+    enum: getTranslations().map(translation => translation.id),
     default: 'kjv'
   },
   fontSize: {

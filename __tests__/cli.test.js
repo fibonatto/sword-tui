@@ -24,4 +24,11 @@ describe('CLI translation shortcuts', () => {
     expect(result.status).toBe(0);
     expect(result.stdout).toContain('Tak bowiem Bóg umiłował świat');
   });
+
+  test('uses NRSV when called with -nrsv', () => {
+    const result = runCli(['-nrsv', 'verse', 'JHN', '3', '16']);
+
+    expect(result.status).toBe(0);
+    expect(result.stdout).toContain('only Son');
+  });
 });

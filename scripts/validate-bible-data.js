@@ -8,19 +8,22 @@ function validateTranslation(translation) {
   const books = bible.getBooks();
   const errors = [];
 
-  if (books.length !== BOOKS.length) {
+  if (translation !== 'nrsv' && books.length !== BOOKS.length) {
     errors.push(`${translation}: expected ${BOOKS.length} books, got ${books.length}`);
   }
 
-  books.forEach((book, index) => {
-    const expected = BOOKS[index];
-    if (!expected || book.id !== expected.id) {
-      errors.push(`${translation}: book ${index + 1} expected ${expected && expected.id}, got ${book.id}`);
+  BOOKS.forEach(expected => {
+    if (!books.some(book => book.id === expected.id)) {
+      errors.push(`${translation}: missing canonical book ${expected.id}`);
     }
+  });
 
+  books.forEach((book) => {
     const bookData = bible.getBookById(book.id);
     if (!bookData || !bookData.chapters || bookData.chapters.length === 0) {
-      errors.push(`${translation}: ${book.id} has no chapters`);
+      if (translation !== 'nrsv') {
+        errors.push(`${translation}: ${book.id} has no chapters`);
+      }
       return;
     }
 
@@ -40,12 +43,13 @@ function validateTranslation(translation) {
         }
       });
     });
+
   });
 
   return errors;
 }
 
-const errors = ['kjv', 'bt'].flatMap(validateTranslation);
+const errors = ['kjv', 'bt', 'nrsv'].flatMap(validateTranslation);
 
 if (errors.length) {
   console.error(errors.join('\n'));

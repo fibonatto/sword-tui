@@ -38,6 +38,23 @@ const BOOKS = [
   { id: 'HAG', abbrev: 'HAG', kjv: 'Haggai', bt: 'Księga Aggeusza', btAbbrev: 'Ag', aliases: ['Aggeusza', 'Ag'] },
   { id: 'ZEC', abbrev: 'ZEC', kjv: 'Zechariah', bt: 'Księga Zachariasza', btAbbrev: 'Za', aliases: ['Zachariasza', 'Za'] },
   { id: 'MAL', abbrev: 'MAL', kjv: 'Malachi', bt: 'Księga Malachiasza', btAbbrev: 'Ml', aliases: ['Malachiasza', 'Ml'] },
+  { id: 'TOB', abbrev: 'Tob', kjv: 'Tobit', bt: 'Tobit', btAbbrev: 'Tob', aliases: ['Tobit'] },
+  { id: 'JDT', abbrev: 'Jdt', kjv: 'Judith', bt: 'Judyta', btAbbrev: 'Jdt', aliases: ['Judith', 'Judyta'] },
+  { id: 'AES', abbrev: 'AddEsth', kjv: 'Additions to Esther', bt: 'Dodatki do Estery', btAbbrev: 'AddEsth', aliases: ['Add Esth', 'Additions to Esther', 'Dodatki do Estery'] },
+  { id: 'WIS', abbrev: 'Wis', kjv: 'Wisdom of Solomon', bt: 'Księga Mądrości', btAbbrev: 'Mdr', aliases: ['Wisdom', 'Wisdom of Solomon', 'Mądrości', 'Madrosci', 'Mdr'] },
+  { id: 'SIR', abbrev: 'Sir', kjv: 'Sirach', bt: 'Mądrość Syracha', btAbbrev: 'Syr', aliases: ['Sirach', 'Ecclesiasticus', 'Syr'] },
+  { id: 'BAR', abbrev: 'Bar', kjv: 'Baruch', bt: 'Księga Barucha', btAbbrev: 'Ba', aliases: ['Baruch', 'Barucha', 'Ba'] },
+  { id: '1ES', abbrev: '1Es', kjv: '1 Esdras', bt: '1 Ezdrasza', btAbbrev: '1 Ezd', aliases: ['1 Esdras', '1 Ezdrasza'] },
+  { id: '2ES', abbrev: '2Es', kjv: '2 Esdras', bt: '2 Ezdrasza', btAbbrev: '2 Ezd', aliases: ['2 Esdras', '2 Ezdrasza'] },
+  { id: 'LJE', abbrev: 'LetJer', kjv: 'Letter of Jeremiah', bt: 'List Jeremiasza', btAbbrev: 'List Jr', aliases: ['LetJer', 'Letter of Jeremiah', 'List Jeremiasza'] },
+  { id: 'PAZ', abbrev: 'PrAzar', kjv: 'Prayer of Azariah and the Song of the Three Jews', bt: 'Modlitwa Azariasza', btAbbrev: 'Mod Az', aliases: ['Prayer of Azariah', 'PrAzar', 'Song of the Three Jews'] },
+  { id: 'SUS', abbrev: 'Sus', kjv: 'Susanna', bt: 'Zuzanna', btAbbrev: 'Zuz', aliases: ['Susanna', 'Zuzanna'] },
+  { id: 'BEL', abbrev: 'Bel', kjv: 'Bel and the Dragon', bt: 'Bel i smok', btAbbrev: 'Bel', aliases: ['Bel', 'Bel and the Dragon', 'Bel i smok'] },
+  { id: '1MA', abbrev: '1Mac', kjv: '1 Maccabees', bt: '1 Machabejska', btAbbrev: '1 Mch', aliases: ['1 Maccabees', '1 Machabejska', '1 Mch'] },
+  { id: '2MA', abbrev: '2Mac', kjv: '2 Maccabees', bt: '2 Machabejska', btAbbrev: '2 Mch', aliases: ['2 Maccabees', '2 Machabejska', '2 Mch'] },
+  { id: '3MA', abbrev: '3Mac', kjv: '3 Maccabees', bt: '3 Machabejska', btAbbrev: '3 Mch', aliases: ['3 Maccabees', '3 Machabejska'] },
+  { id: '4MA', abbrev: '4Mac', kjv: '4 Maccabees', bt: '4 Machabejska', btAbbrev: '4 Mch', aliases: ['4 Maccabees', '4 Machabejska'] },
+  { id: 'MAN', abbrev: 'PrMan', kjv: 'Prayer of Manasseh', bt: 'Modlitwa Manassesa', btAbbrev: 'Mod Man', aliases: ['Prayer of Manasseh', 'PrMan', 'Manasseh'] },
   { id: 'MAT', abbrev: 'MAT', kjv: 'Matthew', bt: 'Ewangelia według św. Mateusza', btAbbrev: 'Mt', aliases: ['Mateusza', 'Mt', 'Ewangelia Mateusza'] },
   { id: 'MRK', abbrev: 'MRK', kjv: 'Mark', bt: 'Ewangelia według św. Marka', btAbbrev: 'Mk', aliases: ['Marka', 'Mk', 'Ewangelia Marka'] },
   { id: 'LUK', abbrev: 'LUK', kjv: 'Luke', bt: 'Ewangelia według św. Łukasza', btAbbrev: 'Łk', aliases: ['Łukasza', 'Lukasza', 'Łk', 'Lk', 'Ewangelia Łukasza'] },
@@ -70,15 +87,21 @@ const BOOKS = [
 const TRANSLATIONS = {
   kjv: {
     id: 'kjv',
-    label: 'King James Version',
-    shortLabel: 'KJV',
+    label: 'King James Version (Protestant)',
+    shortLabel: 'KJV (Protestant)',
     file: 'bible-kjv.json'
   },
   bt: {
     id: 'bt',
-    label: 'Biblia Tysiąclecia',
-    shortLabel: 'BT',
+    label: 'Biblia Tysiąclecia (Catholic)',
+    shortLabel: 'BT (Catholic)',
     file: 'bible-bt.json'
+  },
+  nrsv: {
+    id: 'nrsv',
+    label: 'New Revised Standard Version (Ecumenical / Academic)',
+    shortLabel: 'NRSV (Ecumenical)',
+    file: 'bible-nrsv.json'
   }
 };
 

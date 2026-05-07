@@ -12,11 +12,14 @@
     "scripts/",
     "src/data/bible-kjv.json",
     "src/data/bible-bt.json",
+    "src/data/bible-nrsv.json",
+    "New Revised Standard Version Bible.pdf",
     "README.md"
   ],
   "scripts": {
     "start": "node cli/index.js",
     "import:bt": "python3 scripts/import-bt.py",
+    "import:nrsv": "python3 scripts/import-nrsv.py",
     "validate:data": "node scripts/validate-bible-data.js",
     "test": "jest --no-watchman"
   },
