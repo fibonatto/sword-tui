@@ -143,6 +143,47 @@ def parse_verses(text):
     return parsed
 
 
+def clean_esther_additions(parsed):
+    esther = parsed.get("EST")
+    if not esther:
+        return parsed
+
+    def get_text(chapter, verse):
+        return esther.get(chapter, {}).get(verse)
+
+    def set_text(chapter, verse, text):
+        if chapter in esther and verse in esther[chapter]:
+            esther[chapter][verse] = text.strip()
+
+    def trim_after_addition_marker(text):
+        return re.split(r"(?=\[\s*1\s*\])", text, maxsplit=1)[0].strip()
+
+    def trim_before_parenthetical_one(text):
+        parts = re.split(r"\(\s*1\s*\)\s*", text, maxsplit=1)
+        return parts[1].strip() if len(parts) > 1 else text.strip()
+
+    def extract_bracketed_canonical(text):
+        match = re.match(r"^\[(.*?)\]\s*", text)
+        return match.group(1).strip() if match else text.strip()
+
+    cleanup_rules = {
+        (1, 1): trim_before_parenthetical_one,
+        (3, 13): trim_after_addition_marker,
+        (4, 17): trim_after_addition_marker,
+        (5, 1): extract_bracketed_canonical,
+        (5, 2): extract_bracketed_canonical,
+        (8, 12): trim_after_addition_marker,
+        (10, 3): trim_after_addition_marker,
+    }
+
+    for (chapter, verse), cleaner in cleanup_rules.items():
+        text = get_text(chapter, verse)
+        if text:
+            set_text(chapter, verse, cleaner(text))
+
+    return parsed
+
+
 def load_expected_chapters():
     kjv = json.loads(KJV_PATH.read_text(encoding="utf-8"))
     expected = {}
@@ -184,7 +225,9 @@ def main():
         print(f"Missing PDF: {PDF_PATH}", file=sys.stderr)
         return 1
     text = extract_pdf_text()
-    bible = build_bible(parse_verses(text))
+    parsed = parse_verses(text)
+    clean_esther_additions(parsed)
+    bible = build_bible(parsed)
     OUT_PATH.write_text(json.dumps(bible, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     verse_count = sum(len(chapter["verses"]) for book in bible["books"] for chapter in book["chapters"])
     print(f"Wrote {OUT_PATH.relative_to(ROOT)} with {len(bible['books'])} books and {verse_count} verses")

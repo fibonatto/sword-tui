@@ -32,6 +32,28 @@ describe('BibleReader translations', () => {
     expect(bible.getVerse('Est', 10, 3).text).toContain('Żyd Mardocheusz');
   });
 
+  test('strips Greek Esther additions from BT canonical verses', () => {
+    const bible = new BibleReader('bt');
+
+    expect(bible.getVerse('Est', 1, 1).text).toBe(
+      'A było to za dni Aswerusa; Aswerus ten panował od Indii aż do Etiopii nad stu dwudziestu siedmiu państwami.'
+    );
+    expect(bible.getVerse('Est', 3, 13).text).not.toMatch(/\[\s*1\s*\]\s*Odpis/);
+    expect(bible.getVerse('Est', 4, 17).text).toBe(
+      'I poszedł Mardocheusz i uczynił stosownie do tego wszystkiego, co mu poleciła Estera.'
+    );
+    expect(bible.getVerse('Est', 5, 1).text).toBe(
+      'Trzeciego dnia Estera ubrała się po królewsku i weszła do wewnętrznego dziedzińca domu królewskiego, naprzeciw pokojów króla. Król siedział wtedy na królewskim tronie w sali królewskiej naprzeciw bramy wejściowej pałacu.'
+    );
+    expect(bible.getVerse('Est', 5, 2).text).toBe(
+      'A gdy król zobaczył królowę Esterę, stojącą na dziedzińcu, znalazła ona łaskę w oczach jego i wyciągnął król do Estery złote berło, które miał w ręce, i zbliżyła się Estera, i dotknęła się końca berła.'
+    );
+    expect(bible.getVerse('Est', 8, 12).text).not.toMatch(/\[\s*1\s*\]\s*Odpis/);
+    expect(bible.getVerse('Est', 10, 3).text).toBe(
+      'Albowiem Żyd Mardocheusz był drugim po królu Aswerusie i wielkim w oczach Żydów, i umiłowanym przez mnóstwo braci swoich. Troszczył się o dobro swego ludu i zabiegał o szczęście całego swojego narodu.'
+    );
+  });
+
   test('can switch translations while preserving canonical references', () => {
     const bible = new BibleReader('kjv');
     expect(bible.getVerse('JHN', 3, 16).text).toContain('God so loved the world');

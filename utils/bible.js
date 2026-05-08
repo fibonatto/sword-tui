@@ -456,6 +456,9 @@ class BibleReader {
       book.chapters = fixed;
     });
     BibleReader.mergeAdditionsToEsther(raw);
+    if (translation === 'bt') {
+      BibleReader.normalizeBtEsther(raw);
+    }
     raw.books.sort((a, b) => {
       const aIndex = BOOKS.findIndex(book => book.id === a.id);
       const bIndex = BOOKS.findIndex(book => book.id === b.id);
@@ -493,6 +496,44 @@ class BibleReader {
     }
 
     raw.books = raw.books.filter(book => book !== additions);
+  }
+
+  static normalizeBtEsther(raw) {
+    const esther = raw.books.find(book => book.id === 'EST');
+    if (!esther) return;
+
+    const getVerse = (chapterNumber, verseNumber) => {
+      const chapter = esther.chapters.find(item => item.chapter === chapterNumber);
+      return chapter ? chapter.verses.find(item => item.verse === verseNumber) : null;
+    };
+
+    const trimAfterAdditionMarker = text => text.split('[1]')[0].trim();
+    const trimBeforeParentheticalOne = text => {
+      const parts = text.split('(1)');
+      return (parts[1] || text).trim();
+    };
+    const extractLeadingBracketedText = text => {
+      const match = text.match(/^\[([^\]]+)\]\s*/);
+      return match ? match[1].trim() : text.trim();
+    };
+
+    const replacements = new Map([
+      ['1:1', trimBeforeParentheticalOne],
+      ['3:13', trimAfterAdditionMarker],
+      ['4:17', trimAfterAdditionMarker],
+      ['5:1', extractLeadingBracketedText],
+      ['5:2', extractLeadingBracketedText],
+      ['8:12', trimAfterAdditionMarker],
+      ['10:3', trimAfterAdditionMarker]
+    ]);
+
+    replacements.forEach((cleaner, key) => {
+      const [chapterNumber, verseNumber] = key.split(':').map(Number);
+      const verse = getVerse(chapterNumber, verseNumber);
+      if (verse && verse.text) {
+        verse.text = cleaner(verse.text);
+      }
+    });
   }
 
   static getAvailability() {

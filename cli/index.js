@@ -212,8 +212,11 @@ function startInteractiveBible() {
     bookId: null,
     book: null,
     chapter: null,
-    verse: null
+    verse: null,
+    viewMode: null
   };
+  let isSwitchingTranslation = false;
+  let isRestoringSelection = false;
 
   function getBookForTarget(target) {
     return (target.bookId && bible.getBookById(target.bookId)) || bible.getBook(target.book);
@@ -225,7 +228,8 @@ function startInteractiveBible() {
       bookId: book.id,
       book: book.name,
       chapter,
-      verse
+      verse,
+      viewMode: verse == null ? 'chapter' : 'verse'
     };
   }
 
@@ -259,24 +263,29 @@ function startInteractiveBible() {
     // Update book selection
     const bookIndex = books.findIndex(b => b.id === bookData.id);
     if (bookIndex !== -1) {
-      ui.booksList.select(bookIndex);
+      isRestoringSelection = true;
+      try {
+        ui.booksList.select(bookIndex);
 
-      // Update chapters list
-      ui.setChapters(getChapterItems(bookData));
+        // Update chapters list
+        ui.setChapters(getChapterItems(bookData));
 
-      // Update chapter selection
-      const chapterIndex = bookData.chapters.findIndex(c => c.chapter === target.chapter);
-      if (chapterIndex !== -1) {
-        ui.chaptersList.select(chapterIndex);
+        // Update chapter selection
+        const chapterIndex = bookData.chapters.findIndex(c => c.chapter === target.chapter);
+        if (chapterIndex !== -1) {
+          ui.chaptersList.select(chapterIndex);
 
-        // Update verses list
-        ui.setVerses(getVerseItems(chapter));
+          // Update verses list
+          ui.setVerses(getVerseItems(chapter));
 
-        // Update verse selection
-        const verseIndex = chapter.verses.findIndex(v => v.verse === target.verse);
-        if (verseIndex !== -1) {
-          ui.versesList.select(verseIndex + 1);
+          // Update verse selection
+          const verseIndex = chapter.verses.findIndex(v => v.verse === target.verse);
+          if (verseIndex !== -1) {
+            ui.versesList.select(verseIndex + 1);
+          }
         }
+      } finally {
+        isRestoringSelection = false;
       }
 
       // Setup handlers
@@ -308,16 +317,21 @@ function startInteractiveBible() {
 
     const bookIndex = books.findIndex(b => b.id === bookData.id);
     if (bookIndex !== -1) {
-      ui.booksList.select(bookIndex);
+      isRestoringSelection = true;
+      try {
+        ui.booksList.select(bookIndex);
 
-      ui.setChapters(getChapterItems(bookData));
+        ui.setChapters(getChapterItems(bookData));
 
-      const chapterIndex = bookData.chapters.findIndex(c => c.chapter === target.chapter);
-      if (chapterIndex !== -1) {
-        ui.chaptersList.select(chapterIndex);
+        const chapterIndex = bookData.chapters.findIndex(c => c.chapter === target.chapter);
+        if (chapterIndex !== -1) {
+          ui.chaptersList.select(chapterIndex);
 
-        ui.setVerses(getVerseItems(chapter));
-        ui.versesList.select(0); // Select "Whole chapter"
+          ui.setVerses(getVerseItems(chapter));
+          ui.versesList.select(0); // Select "Whole chapter"
+        }
+      } finally {
+        isRestoringSelection = false;
       }
 
       setupChapterHandler(bookData, book);
@@ -327,7 +341,7 @@ function startInteractiveBible() {
     ui.displayScripture(book, chapter, chapter.verses);
     ui.setStatus(`${bible.getTranslation().shortLabel}: Reading ${formatReference(bookData, chapter)}`);
 
-    updateCurrentSelection(bookData, target.chapter, chapter.verses[0].verse);
+    updateCurrentSelection(bookData, target.chapter, null);
 
     ui.render();
   }
@@ -394,6 +408,7 @@ function startInteractiveBible() {
 
   function switchTranslation(translation, target = currentSelection) {
     try {
+      isSwitchingTranslation = true;
       bible.setTranslation(translation);
       config.set('translation', translation);
       books = bible.getBooks();
@@ -404,7 +419,9 @@ function startInteractiveBible() {
 
       const book = target && target.bookId ? bible.getBookById(target.bookId) : null;
       if (book && target.chapter) {
-        if (target.verse) {
+        const shouldRestoreVerse = target.viewMode !== 'chapter' && target.verse != null;
+
+        if (shouldRestoreVerse) {
           const verse = bible.getVerse(book.id, target.chapter, target.verse);
           if (verse) {
             navigateToVerse({
@@ -430,17 +447,23 @@ function startInteractiveBible() {
         bookId: null,
         book: null,
         chapter: null,
-        verse: null
+        verse: null,
+        viewMode: null
       };
       ui.setStatus(`Version: ${bible.getTranslation().label}`);
       ui.booksList.focus();
       ui.render();
     } catch (error) {
       ui.setStatus(error.message);
+    } finally {
+      isSwitchingTranslation = false;
     }
   }
 
   ui.setTranslationChange((translation) => {
+    if (isSwitchingTranslation || translation === bible.translation) {
+      return;
+    }
     switchTranslation(translation);
   });
   
@@ -449,12 +472,14 @@ function startInteractiveBible() {
   function setupChapterHandler(bookData, selectedBook) {
     ui.chaptersList.removeAllListeners('select');
     ui.chaptersList.on('select', (chapterItem, chapterIndex) => {
+      if (isRestoringSelection) return;
       const selectedChapter = bookData.chapters[chapterIndex];
       // Build verse list with an 'All' option at top
       ui.setVerses(getVerseItems(selectedChapter));
       // Display full chapter initially
       ui.displayScripture(selectedBook, selectedChapter, selectedChapter.verses);
       ui.setStatus(`Reading: ${formatReference(selectedBook, selectedChapter)}`);
+      updateCurrentSelection(selectedBook, selectedChapter.chapter, null);
       setupVerseHandler(selectedBook, selectedChapter);
       // Focus on verses list after selection
       ui.versesList.focus();
@@ -465,6 +490,7 @@ function startInteractiveBible() {
   function setupVerseHandler(selectedBook, selectedChapter) {
     ui.versesList.removeAllListeners('select');
     ui.versesList.on('select', (verseItem, verseIndex) => {
+      if (isRestoringSelection) return;
       if (verseIndex === 0) {
         // 'All' selected: show entire chapter
         ui.displayScripture(selectedBook, selectedChapter, selectedChapter.verses);
@@ -484,6 +510,7 @@ function startInteractiveBible() {
   
   // Book selection
   ui.booksList.on('select', (item, index) => {
+    if (isRestoringSelection) return;
     const selectedBook = books[index];
     const bookData = bible.getBookById(selectedBook.id);
     ui.setChapters(getChapterItems(bookData));
